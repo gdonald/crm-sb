@@ -1,0 +1,44 @@
+import { readSession, clearSession } from '../auth/session';
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const session = readSession();
+  const headers = new Headers(init?.headers);
+  if (session?.token) headers.set('Authorization', `Bearer ${session.token}`);
+  if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+  const res = await fetch(path, { ...init, headers });
+
+  if (res.status === 401) {
+    clearSession();
+    if (window.location.pathname !== '/login' && window.location.pathname !== '/signup') {
+      window.location.href = '/login';
+    }
+    throw new ApiError(401, 'unauthenticated');
+  }
+
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = body?.message ?? body?.error ?? JSON.stringify(body);
+    } catch {
+      try { detail = await res.text(); } catch { /* ignore */ }
+    }
+    throw new ApiError(res.status, detail);
+  }
+
+  if (res.status === 204) return undefined as T;
+  return res.json() as Promise<T>;
+}
+
+export interface PagedModel<T> {
+  content: T[];
+  page: { size: number; number: number; totalElements: number; totalPages: number };
+}

@@ -1,0 +1,78 @@
+import { Container, Nav, Navbar, NavDropdown } from 'react-bootstrap';
+import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './auth/AuthContext';
+import { ProtectedRoute } from './auth/ProtectedRoute';
+import LoginPage from './auth/LoginPage';
+import SignupPage from './auth/SignupPage';
+import CompaniesListPage from './companies/CompaniesListPage';
+import CompanyDetailPage from './companies/CompanyDetailPage';
+import CompanyForm from './companies/CompanyForm';
+import ContactsListPage from './contacts/ContactsListPage';
+import ContactForm from './contacts/ContactForm';
+
+function AppNavbar() {
+  const { session, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function onLogout() {
+    logout();
+    navigate('/login', { replace: true });
+  }
+
+  return (
+    <Navbar bg="dark" variant="dark" expand="lg">
+      <Container>
+        <Navbar.Brand as={Link} to="/">CRM</Navbar.Brand>
+        <Nav className="me-auto">
+          {isAuthenticated && (
+            <>
+              <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
+              <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
+            </>
+          )}
+        </Nav>
+        <Nav>
+          {isAuthenticated && session ? (
+            <NavDropdown title={`${session.email} (${session.tenantSlug})`} align="end">
+              <NavDropdown.Item onClick={onLogout}>Sign out</NavDropdown.Item>
+            </NavDropdown>
+          ) : (
+            <>
+              <Nav.Link as={Link} to="/login">Sign in</Nav.Link>
+              <Nav.Link as={Link} to="/signup">Sign up</Nav.Link>
+            </>
+          )}
+        </Nav>
+      </Container>
+    </Navbar>
+  );
+}
+
+function HomeRedirect() {
+  const { isAuthenticated } = useAuth();
+  return <Navigate to={isAuthenticated ? '/companies' : '/login'} replace />;
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppNavbar />
+      <Routes>
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+
+        <Route path="/companies" element={<ProtectedRoute><CompaniesListPage /></ProtectedRoute>} />
+        <Route path="/companies/new" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
+        <Route path="/companies/:id" element={<ProtectedRoute><CompanyDetailPage /></ProtectedRoute>} />
+        <Route path="/companies/:id/edit" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
+        <Route path="/companies/:companyId/contacts/new" element={<ProtectedRoute><ContactForm mode="create" /></ProtectedRoute>} />
+
+        <Route path="/contacts" element={<ProtectedRoute><ContactsListPage /></ProtectedRoute>} />
+        <Route path="/contacts/:id/edit" element={<ProtectedRoute><ContactForm mode="edit" /></ProtectedRoute>} />
+
+        <Route path="*" element={<HomeRedirect />} />
+      </Routes>
+    </AuthProvider>
+  );
+}

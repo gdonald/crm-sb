@@ -1,0 +1,20 @@
+package com.crm.company;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface CompanyRepository extends JpaRepository<Company, Long> {
+
+    Optional<Company> findByIdAndTenantId(Long id, Long tenantId);
+
+    boolean existsByIdAndTenantId(Long id, Long tenantId);
+
+    Page<Company> findAllByTenantId(Long tenantId, Pageable pageable);
+
+    Page<Company> findAllByTenantIdAndNameContainingIgnoreCase(Long tenantId, String namePart, Pageable pageable);
+
+    long deleteByIdAndTenantId(Long id, Long tenantId);
+}

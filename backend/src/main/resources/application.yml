@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: crm
+  profiles:
+    default: dev
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/crm}
+    username: ${DATABASE_USERNAME:crm}
+    password: ${DATABASE_PASSWORD:crm}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+crm:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-secret-please-change-this-to-something-32-bytes-or-longer}
+    ttl-seconds: ${JWT_TTL_SECONDS:3600}
+    issuer: crm
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized

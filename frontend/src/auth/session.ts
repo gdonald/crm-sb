@@ -1,0 +1,34 @@
+export interface Session {
+  token: string;
+  expiresAt: string;
+  userId: number;
+  tenantId: number;
+  tenantSlug: string;
+  email: string;
+  role: string;
+}
+
+const KEY = 'crm.session';
+
+export function readSession(): Session | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const session = JSON.parse(raw) as Session;
+    if (Date.parse(session.expiresAt) <= Date.now()) {
+      localStorage.removeItem(KEY);
+      return null;
+    }
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSession(session: Session): void {
+  localStorage.setItem(KEY, JSON.stringify(session));
+}
+
+export function clearSession(): void {
+  localStorage.removeItem(KEY);
+}
