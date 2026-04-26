@@ -58,9 +58,6 @@ public class ContactService {
         Contact c = new Contact(tenantId, companyId, req.firstName());
         c.setLastName(req.lastName());
         c.setEmail(req.email());
-        c.setPhone(req.phone());
-        c.setTitle(req.title());
-        c.setNotes(req.notes());
         return ContactResponse.from(contacts.save(c));
     }
 
@@ -76,9 +73,6 @@ public class ContactService {
         c.setFirstName(req.firstName());
         c.setLastName(req.lastName());
         c.setEmail(req.email());
-        c.setPhone(req.phone());
-        c.setTitle(req.title());
-        c.setNotes(req.notes());
         return ContactResponse.from(contacts.save(c));
     }
 

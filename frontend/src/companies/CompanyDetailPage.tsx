@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Container, Spinner, Table } from 'react-bootstrap';
+import { Alert, Button, Container, Spinner, Table } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteCompany, getCompany } from './api';
@@ -44,10 +44,7 @@ export default function CompanyDetailPage() {
   return (
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-start mb-3">
-        <div>
-          <h1 className="h3">{c.name}</h1>
-          {c.domain ? <a href={`https://${c.domain}`} target="_blank" rel="noreferrer">{c.domain}</a> : null}
-        </div>
+        <h1 className="h3">{c.name}</h1>
         <div className="d-flex gap-2">
           <Link to={`/companies/${c.id}/edit`} className="btn btn-primary">Edit</Link>
           <Button
@@ -62,16 +59,6 @@ export default function CompanyDetailPage() {
         </div>
       </div>
 
-      <Card className="mb-4">
-        <Card.Body>
-          <dl className="row mb-0">
-            <dt className="col-sm-3">Industry</dt><dd className="col-sm-9">{c.industry || '—'}</dd>
-            <dt className="col-sm-3">Size</dt><dd className="col-sm-9">{c.size || '—'}</dd>
-            <dt className="col-sm-3">Notes</dt><dd className="col-sm-9" style={{ whiteSpace: 'pre-wrap' }}>{c.notes || '—'}</dd>
-          </dl>
-        </Card.Body>
-      </Card>
-
       <div className="d-flex justify-content-between align-items-center mb-2">
         <h2 className="h5 mb-0">Contacts</h2>
         <Link to={`/companies/${c.id}/contacts/new`} className="btn btn-sm btn-primary">+ Add contact</Link>
@@ -85,21 +72,17 @@ export default function CompanyDetailPage() {
             <tr>
               <th>Name</th>
               <th>Email</th>
-              <th>Phone</th>
-              <th>Title</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {contacts.data.content.length === 0 && (
-              <tr><td colSpan={5} className="text-center text-muted">No contacts yet.</td></tr>
+              <tr><td colSpan={3} className="text-center text-muted">No contacts yet.</td></tr>
             )}
             {contacts.data.content.map((ct) => (
               <tr key={ct.id}>
                 <td>{ct.firstName} {ct.lastName}</td>
                 <td>{ct.email || '—'}</td>
-                <td>{ct.phone || '—'}</td>
-                <td>{ct.title || '—'}</td>
                 <td className="text-end">
                   <Link to={`/contacts/${ct.id}/edit`} className="btn btn-sm btn-primary me-2">Edit</Link>
                   <Button

@@ -21,9 +21,9 @@ describe('FormCreatePage', () => {
     fetchMock
       .mockResolvedValueOnce(fieldTypesResponse())
       .mockResolvedValueOnce(jsonResponse(201, {
-        id: 42, uuid: 'u', name: 'Contact Us', active: true,
+        id: 42, name: 'Contact Us', active: true,
         fields: [{
-          id: 9, uuid: 'fu', fieldTypeId: 1, fieldTypeName: 'text',
+          id: 9, fieldTypeId: 1, fieldTypeName: 'text',
           name: 'msg', label: 'Msg', placeholder: null, help: null, position: 0,
         }],
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
@@ -64,7 +64,7 @@ describe('FormCreatePage', () => {
     fetchMock
       .mockResolvedValueOnce(fieldTypesResponse())
       .mockResolvedValueOnce(jsonResponse(201, {
-        id: 1, uuid: 'u', name: 'F', active: true, fields: [],
+        id: 1, name: 'F', active: true, fields: [],
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }));
     renderWithProviders(

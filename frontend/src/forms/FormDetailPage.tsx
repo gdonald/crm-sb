@@ -46,7 +46,6 @@ export default function FormDetailPage() {
         <Card.Body>
           <dl className="row mb-0">
             <dt className="col-sm-3">Status</dt><dd className="col-sm-9">{f.active ? 'Active' : 'Inactive'}</dd>
-            <dt className="col-sm-3">UUID</dt><dd className="col-sm-9"><code>{f.uuid}</code></dd>
           </dl>
         </Card.Body>
       </Card>

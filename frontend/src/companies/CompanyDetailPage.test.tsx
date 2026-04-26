@@ -7,7 +7,7 @@ import { jsonResponse, noContentResponse, renderWithProviders } from '../test-ut
 const fetchMock = vi.fn();
 
 const company = {
-  id: 5, name: 'Acme', domain: 'acme.test', industry: 'SaaS', size: '50-200', notes: 'lead',
+  id: 5, name: 'Acme',
   createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
 };
 
@@ -15,7 +15,7 @@ function pagedContacts(content: { id: number; firstName: string; email?: string 
   return jsonResponse(200, {
     content: content.map((c) => ({
       id: c.id, companyId: 5, firstName: c.firstName, lastName: null,
-      email: c.email ?? null, phone: null, title: null, notes: null,
+      email: c.email ?? null,
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     })),
     page: { size: 50, number: 0, totalElements: content.length, totalPages: 1 },
@@ -43,7 +43,6 @@ describe('CompanyDetailPage', () => {
       '/companies/5',
     );
     await screen.findByRole('heading', { name: 'Acme' });
-    expect(screen.getByText('SaaS')).toBeInTheDocument();
     expect(await screen.findByText('ada@acme.test')).toBeInTheDocument();
   });
 
@@ -74,24 +73,6 @@ describe('CompanyDetailPage', () => {
     await screen.findByRole('heading', { name: 'Acme' });
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
-  });
-
-  it('renders dashes for a company with no domain/industry/size/notes', async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, {
-        id: 5, name: 'Bare', domain: null, industry: null, size: null, notes: null,
-        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
-      }))
-      .mockResolvedValueOnce(pagedContacts([]));
-    renderWithProviders(
-      <Routes>
-        <Route path="/companies/:id" element={<CompanyDetailPage />} />
-      </Routes>,
-      '/companies/5',
-    );
-    await screen.findByRole('heading', { name: 'Bare' });
-    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(3);
-    expect(screen.queryByRole('link', { name: /\.test/i })).not.toBeInTheDocument();
   });
 
   it('shows the loading spinner while the company query is pending', () => {

@@ -19,10 +19,9 @@ class MeController {
         return new Me(
             currentUser.userId(),
             currentUser.tenantId(),
-            currentUser.email(),
-            currentUser.role()
+            currentUser.email()
         );
     }
 
-    record Me(Long userId, Long tenantId, String email, String role) {}
+    record Me(Long userId, Long tenantId, String email) {}
 }

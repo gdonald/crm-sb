@@ -47,8 +47,8 @@ describe('api client', () => {
     writeSession({
       token: 'tok',
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      userId: 1, tenantId: 1, tenantSlug: 'demo',
-      email: 'demo@demo.test', role: 'OWNER',
+      userId: 1, tenantId: 1,
+      email: 'fred@aol.com',
     });
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
     await api('/api/v1/anything');
@@ -126,8 +126,8 @@ describe('api client', () => {
     writeSession({
       token: 'tok',
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      userId: 1, tenantId: 1, tenantSlug: 'demo',
-      email: 'demo@demo.test', role: 'OWNER',
+      userId: 1, tenantId: 1,
+      email: 'fred@aol.com',
     });
     fetchMock.mockResolvedValueOnce(jsonResponse(401, { message: 'expired' }));
 

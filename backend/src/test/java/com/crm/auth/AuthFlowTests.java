@@ -23,22 +23,37 @@ class AuthFlowTests extends IntegrationTestBase {
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").isNotEmpty())
-            .andExpect(jsonPath("$.tenantSlug").value("acme-co"))
-            .andExpect(jsonPath("$.email").value("owner@acme.test"))
-            .andExpect(jsonPath("$.role").value("OWNER"));
+            .andExpect(jsonPath("$.tenantId").isNumber())
+            .andExpect(jsonPath("$.email").value("owner@acme.test"));
     }
 
     @Test
-    void signupRejectsDuplicateTenantSlug() throws Exception {
-        String body = """
-            {"tenantName":"Dup Co","email":"a@x.test","password":"hunter2hunter2"}
-            """;
+    void signupRejectsDuplicateTenantName() throws Exception {
         mvc.perform(post("/api/v1/auth/signup")
-                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"tenantName":"Dup Co","email":"a@x.test","password":"hunter2hunter2"}
+                    """))
             .andExpect(status().isOk());
 
         mvc.perform(post("/api/v1/auth/signup")
-                .contentType(MediaType.APPLICATION_JSON).content(body.replace("a@x.test", "b@x.test")))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"tenantName":"Dup Co","email":"b@x.test","password":"hunter2hunter2"}
+                    """))
+            .andExpect(status().isConflict());
+    }
+
+    @Test
+    void signupRejectsDuplicateEmail() throws Exception {
+        mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"tenantName":"First Co","email":"shared@x.test","password":"hunter2hunter2"}
+                    """))
+            .andExpect(status().isOk());
+
+        mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"tenantName":"Second Co","email":"shared@x.test","password":"hunter2hunter2"}
+                    """))
             .andExpect(status().isConflict());
     }
 
@@ -69,7 +84,7 @@ class AuthFlowTests extends IntegrationTestBase {
             .andExpect(status().isOk());
 
         String good = """
-            {"tenantSlug":"login-co","email":"u@login.test","password":"correctpassword"}
+            {"email":"u@login.test","password":"correctpassword"}
             """;
         mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(good))
@@ -77,7 +92,7 @@ class AuthFlowTests extends IntegrationTestBase {
             .andExpect(jsonPath("$.token").isNotEmpty());
 
         String bad = """
-            {"tenantSlug":"login-co","email":"u@login.test","password":"wrongpassword"}
+            {"email":"u@login.test","password":"wrongpassword"}
             """;
         mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(bad))
@@ -85,29 +100,12 @@ class AuthFlowTests extends IntegrationTestBase {
     }
 
     @Test
-    void loginRejectsUnknownTenantSlug() throws Exception {
+    void loginRejectsUnknownEmail() throws Exception {
         String body = """
-            {"tenantSlug":"does-not-exist","email":"a@b.test","password":"hunter2hunter2"}
+            {"email":"ghost@nope.test","password":"hunter2hunter2"}
             """;
         mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(body))
-            .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void loginRejectsUnknownUserWithinExistingTenant() throws Exception {
-        String signup = """
-            {"tenantName":"Solo Co","email":"only@solo.test","password":"hunter2hunter2"}
-            """;
-        mvc.perform(post("/api/v1/auth/signup")
-                .contentType(MediaType.APPLICATION_JSON).content(signup))
-            .andExpect(status().isOk());
-
-        String login = """
-            {"tenantSlug":"solo-co","email":"ghost@solo.test","password":"hunter2hunter2"}
-            """;
-        mvc.perform(post("/api/v1/auth/login")
-                .contentType(MediaType.APPLICATION_JSON).content(login))
             .andExpect(status().isUnauthorized());
     }
 
@@ -129,8 +127,7 @@ class AuthFlowTests extends IntegrationTestBase {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.userId").value(userId))
             .andExpect(jsonPath("$.tenantId").value(tenantId))
-            .andExpect(jsonPath("$.email").value("me@me.test"))
-            .andExpect(jsonPath("$.role").value("OWNER"));
+            .andExpect(jsonPath("$.email").value("me@me.test"));
 
         mvc.perform(get("/api/v1/me"))
             .andExpect(status().isUnauthorized());

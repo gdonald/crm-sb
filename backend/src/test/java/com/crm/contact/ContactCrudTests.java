@@ -29,7 +29,7 @@ class ContactCrudTests extends IntegrationTestBase {
         MvcResult created = mvc.perform(authed(post("/api/v1/companies/" + companyId + "/contacts"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"firstName":"Ada","lastName":"Lovelace","email":"ada@acme.test","phone":"555-0100","title":"CTO","notes":"founder"}
+                    {"firstName":"Ada","lastName":"Lovelace","email":"ada@acme.test"}
                     """))
             .andExpect(status().isCreated())
             .andExpect(header().string("Location", startsWith("/api/v1/contacts/")))
@@ -49,16 +49,15 @@ class ContactCrudTests extends IntegrationTestBase {
 
         mvc.perform(authed(get("/api/v1/contacts/" + contactId), token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.title").value("CTO"));
+            .andExpect(jsonPath("$.lastName").value("Lovelace"));
 
         mvc.perform(authed(put("/api/v1/contacts/" + contactId), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"companyId":%d,"firstName":"Ada","lastName":"Byron","email":"ada@acme.test","phone":"555-0100","title":"Founder","notes":""}
+                    {"companyId":%d,"firstName":"Ada","lastName":"Byron","email":"ada@acme.test"}
                     """.formatted(companyId)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.lastName").value("Byron"))
-            .andExpect(jsonPath("$.title").value("Founder"));
+            .andExpect(jsonPath("$.lastName").value("Byron"));
 
         mvc.perform(authed(delete("/api/v1/contacts/" + contactId), token))
             .andExpect(status().isNoContent());
@@ -113,7 +112,7 @@ class ContactCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/contacts/" + contactId), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"companyId":%d,"firstName":"Ada","lastName":"Lovelace","email":"ada@globex.test","phone":"","title":"","notes":""}
+                    {"companyId":%d,"firstName":"Ada","lastName":"Lovelace","email":"ada@globex.test"}
                     """.formatted(globex)))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.companyId").value(globex));

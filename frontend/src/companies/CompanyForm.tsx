@@ -11,7 +11,7 @@ export default function CompanyForm() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const [form, setForm] = useState({ name: '', domain: '', industry: '', size: '', notes: '' });
+  const [form, setForm] = useState({ name: '' });
 
   const detailQuery = useQuery({
     queryKey: ['company', editId],
@@ -21,8 +21,7 @@ export default function CompanyForm() {
 
   useEffect(() => {
     if (detailQuery.data) {
-      const d = detailQuery.data;
-      setForm({ name: d.name, domain: d.domain, industry: d.industry, size: d.size, notes: d.notes });
+      setForm({ name: detailQuery.data.name });
     }
   }, [detailQuery.data]);
 
@@ -57,43 +56,8 @@ export default function CompanyForm() {
               <Form.Label>Name</Form.Label>
               <Form.Control
                 value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                onChange={(e) => setForm({ name: e.target.value })}
                 required maxLength={255}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="company-domain">
-              <Form.Label>Domain</Form.Label>
-              <Form.Control
-                value={form.domain}
-                onChange={(e) => setForm({ ...form, domain: e.target.value })}
-                placeholder="example.com"
-                maxLength={255}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="company-industry">
-              <Form.Label>Industry</Form.Label>
-              <Form.Control
-                value={form.industry}
-                onChange={(e) => setForm({ ...form, industry: e.target.value })}
-                maxLength={255}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="company-size">
-              <Form.Label>Size</Form.Label>
-              <Form.Control
-                value={form.size}
-                onChange={(e) => setForm({ ...form, size: e.target.value })}
-                placeholder="e.g. 50-200"
-                maxLength={64}
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="company-notes">
-              <Form.Label>Notes</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
             </Form.Group>
             <div className="d-flex gap-2">

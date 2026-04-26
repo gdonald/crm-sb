@@ -24,10 +24,6 @@ public class CurrentUser {
         return jwt().getClaim("email");
     }
 
-    public String role() {
-        return jwt().getClaim("role");
-    }
-
     private Jwt jwt() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof Jwt jwt)) {

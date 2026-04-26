@@ -16,6 +16,6 @@ public record FormCreateRequest(
         @NotBlank @Size(max = 255) String name,
         @NotBlank @Size(max = 255) String label,
         @Size(max = 255) String placeholder,
-        String help
+        @Size(max = 255) String help
     ) {}
 }

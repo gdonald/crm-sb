@@ -15,6 +15,9 @@ import FormDetailPage from './forms/FormDetailPage';
 import FormSubmitPage from './forms/FormSubmitPage';
 import FormRecordsListPage from './forms/FormRecordsListPage';
 import FormRecordDetailPage from './forms/FormRecordDetailPage';
+import TenantsListPage from './tenants/TenantsListPage';
+import TenantDetailPage from './tenants/TenantDetailPage';
+import TenantForm from './tenants/TenantForm';
 
 function AppNavbar() {
   const { session, isAuthenticated, logout } = useAuth();
@@ -35,12 +38,13 @@ function AppNavbar() {
               <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
               <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
               <Nav.Link as={Link} to="/forms">Forms</Nav.Link>
+              <Nav.Link as={Link} to="/tenants">Tenants</Nav.Link>
             </>
           )}
         </Nav>
         <Nav>
           {isAuthenticated && session ? (
-            <NavDropdown title={`${session.email} (${session.tenantSlug})`} align="end">
+            <NavDropdown title={session.email} align="end">
               <NavDropdown.Item onClick={onLogout}>Sign out</NavDropdown.Item>
             </NavDropdown>
           ) : (
@@ -84,6 +88,11 @@ export default function App() {
         <Route path="/forms/:id/submit" element={<ProtectedRoute><FormSubmitPage /></ProtectedRoute>} />
         <Route path="/forms/:id/records" element={<ProtectedRoute><FormRecordsListPage /></ProtectedRoute>} />
         <Route path="/forms/:id/records/:recordId" element={<ProtectedRoute><FormRecordDetailPage /></ProtectedRoute>} />
+
+        <Route path="/tenants" element={<ProtectedRoute><TenantsListPage /></ProtectedRoute>} />
+        <Route path="/tenants/new" element={<ProtectedRoute><TenantForm /></ProtectedRoute>} />
+        <Route path="/tenants/:id" element={<ProtectedRoute><TenantDetailPage /></ProtectedRoute>} />
+        <Route path="/tenants/:id/edit" element={<ProtectedRoute><TenantForm /></ProtectedRoute>} />
 
         <Route path="*" element={<HomeRedirect />} />
       </Routes>

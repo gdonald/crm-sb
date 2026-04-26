@@ -16,5 +16,9 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     Page<Company> findAllByTenantIdAndNameContainingIgnoreCase(Long tenantId, String namePart, Pageable pageable);
 
+    boolean existsByTenantIdAndName(Long tenantId, String name);
+
+    boolean existsByTenantIdAndNameAndIdNot(Long tenantId, String name, Long id);
+
     long deleteByIdAndTenantId(Long id, Long tenantId);
 }

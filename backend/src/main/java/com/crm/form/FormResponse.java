@@ -5,7 +5,6 @@ import java.util.List;
 
 public record FormResponse(
     Long id,
-    String uuid,
     String name,
     boolean active,
     long recordCount,
@@ -15,7 +14,6 @@ public record FormResponse(
 ) {
     public record FieldResponse(
         Long id,
-        String uuid,
         Long fieldTypeId,
         String fieldTypeName,
         String name,

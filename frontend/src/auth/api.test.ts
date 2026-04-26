@@ -26,7 +26,7 @@ describe('auth API client', () => {
 
   it('login POSTs to /api/v1/auth/login and returns the session', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { token: 't', email: 'a@b.test' }));
-    const session = await login({ tenantSlug: 'acme', email: 'a@b.test', password: 'hunter2hunter2' });
+    const session = await login({ email: 'a@b.test', password: 'hunter2hunter2' });
 
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/login', expect.objectContaining({ method: 'POST' }));
     expect(session.token).toBe('t');

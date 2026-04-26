@@ -8,9 +8,6 @@ public record ContactResponse(
     String firstName,
     String lastName,
     String email,
-    String phone,
-    String title,
-    String notes,
     Instant createdAt,
     Instant updatedAt
 ) {
@@ -21,9 +18,6 @@ public record ContactResponse(
             c.getFirstName(),
             c.getLastName(),
             c.getEmail(),
-            c.getPhone(),
-            c.getTitle(),
-            c.getNotes(),
             c.getCreatedAt(),
             c.getUpdatedAt()
         );

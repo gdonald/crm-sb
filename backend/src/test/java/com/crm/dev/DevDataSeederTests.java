@@ -38,7 +38,7 @@ class DevDataSeederTests {
     void seederPopulatesDemoTenantWithCompaniesAndContacts() {
         seeder.run();
 
-        assertThat(tenants.findBySlug(DevDataSeeder.TENANT_SLUG)).isPresent();
+        assertThat(tenants.existsByName(DevDataSeeder.TENANT_NAME)).isTrue();
         assertThat(companies.count()).isEqualTo(4);
         assertThat(contacts.count()).isEqualTo(9);
     }
@@ -65,12 +65,10 @@ class DevDataSeederTests {
     void seededOwnerCanLogInWithDocumentedCredentials() {
         seeder.run();
 
-        var owner = users.findByTenantIdAndEmail(
-            tenants.findBySlug(DevDataSeeder.TENANT_SLUG).orElseThrow().getId(),
-            DevDataSeeder.DEMO_EMAIL
-        ).orElseThrow();
+        var owner = users.findByEmail(DevDataSeeder.DEMO_EMAIL).orElseThrow();
 
         assertThat(passwordEncoder.matches(DevDataSeeder.DEMO_PASSWORD, owner.getPasswordHash())).isTrue();
-        assertThat(owner.getRole().name()).isEqualTo("OWNER");
+        assertThat(tenants.existsByName(DevDataSeeder.TENANT_NAME)).isTrue();
+        assertThat(owner.getTenantId()).isNotNull();
     }
 }

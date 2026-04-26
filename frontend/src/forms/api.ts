@@ -8,7 +8,6 @@ export interface FieldType {
 
 export interface FormField {
   id: number;
-  uuid: string;
   fieldTypeId: number;
   fieldTypeName: string;
   name: string;
@@ -20,7 +19,6 @@ export interface FormField {
 
 export interface CrmForm {
   id: number;
-  uuid: string;
   name: string;
   active: boolean;
   recordCount: number;

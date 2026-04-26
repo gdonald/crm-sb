@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @Service
@@ -36,22 +37,21 @@ public class CompanyService {
 
     @Transactional
     public CompanyResponse create(CompanyCreateRequest req) {
-        Company c = new Company(currentUser.tenantId(), req.name());
-        c.setDomain(req.domain());
-        c.setIndustry(req.industry());
-        c.setSize(req.size());
-        c.setNotes(req.notes());
+        Long tenantId = currentUser.tenantId();
+        if (repo.existsByTenantIdAndName(tenantId, req.name())) {
+            throw new ResponseStatusException(CONFLICT, "company name already taken: " + req.name());
+        }
+        Company c = new Company(tenantId, req.name());
         return CompanyResponse.from(repo.save(c));
     }
 
     @Transactional
     public CompanyResponse update(Long id, CompanyUpdateRequest req) {
         Company c = loadOwned(id);
+        if (repo.existsByTenantIdAndNameAndIdNot(currentUser.tenantId(), req.name(), id)) {
+            throw new ResponseStatusException(CONFLICT, "company name already taken: " + req.name());
+        }
         c.setName(req.name());
-        c.setDomain(req.domain());
-        c.setIndustry(req.industry());
-        c.setSize(req.size());
-        c.setNotes(req.notes());
         return CompanyResponse.from(repo.save(c));
     }
 

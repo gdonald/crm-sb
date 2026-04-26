@@ -11,7 +11,6 @@ export default function LoginPage() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/companies';
 
-  const [tenantSlug, setTenantSlug] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -22,12 +21,12 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      const session = await login({ tenantSlug, email, password });
+      const session = await login({ email, password });
       setSession(session);
       navigate(from, { replace: true });
     } catch (err) {
       setError(err instanceof ApiError && err.status === 401
-        ? 'Invalid tenant name, email, or password.'
+        ? 'Invalid email or password.'
         : err instanceof Error ? err.message : 'Login failed');
     } finally {
       setBusy(false);
@@ -41,15 +40,6 @@ export default function LoginPage() {
           <h2 className="mb-3">Sign in</h2>
           {error && <Alert variant="danger">{error}</Alert>}
           <Form onSubmit={onSubmit}>
-            <Form.Group className="mb-3" controlId="login-tenant">
-              <Form.Label>Tenant Name</Form.Label>
-              <Form.Control
-                value={tenantSlug}
-                onChange={(e) => setTenantSlug(e.target.value)}
-                required
-                autoFocus
-              />
-            </Form.Group>
             <Form.Group className="mb-3" controlId="login-email">
               <Form.Label>Email</Form.Label>
               <Form.Control
@@ -57,6 +47,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                autoFocus
               />
             </Form.Group>
             <Form.Group className="mb-3" controlId="login-password">

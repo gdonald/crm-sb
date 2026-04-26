@@ -28,18 +28,6 @@ public class Company {
     @Column(nullable = false)
     private String name;
 
-    @Column
-    private String domain;
-
-    @Column
-    private String industry;
-
-    @Column(length = 64)
-    private String size;
-
-    @Column(columnDefinition = "TEXT")
-    private String notes;
-
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -58,16 +46,8 @@ public class Company {
     public Long getId() { return id; }
     public Long getTenantId() { return tenantId; }
     public String getName() { return name; }
-    public String getDomain() { return domain; }
-    public String getIndustry() { return industry; }
-    public String getSize() { return size; }
-    public String getNotes() { return notes; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
     public void setName(String name) { this.name = name; }
-    public void setDomain(String domain) { this.domain = domain; }
-    public void setIndustry(String industry) { this.industry = industry; }
-    public void setSize(String size) { this.size = size; }
-    public void setNotes(String notes) { this.notes = notes; }
 }

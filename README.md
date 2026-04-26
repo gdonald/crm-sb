@@ -43,11 +43,11 @@ The `dev` profile is active by default (via `spring.profiles.default: dev` in `a
 
 | Field         | Value             |
 | ------------- | ----------------- |
-| Tenant Name   | `demo`         |
-| Email         | `demo@demo.test`  |
-| Password      | `demo1234`        |
+| Tenant Name   | `Acme`            |
+| Email         | `fred@aol.com`    |
+| Password      | `changeme`        |
 
-The seeder is idempotent — it skips if the `demo` tenant already exists. In production, set `SPRING_PROFILES_ACTIVE=prod` (or anything not equal to `dev`) to disable seeding.
+The seeder is idempotent — it skips if the `acme` tenant already exists. In production, set `SPRING_PROFILES_ACTIVE=prod` (or anything not equal to `dev`) to disable seeding.
 
 **Terminal 2 — frontend** (serves `http://localhost:5173`, proxies `/api` and `/actuator` to the backend):
 

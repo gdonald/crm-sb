@@ -7,19 +7,13 @@ export interface Contact {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
-  title: string;
-  notes: string;
   createdAt: string;
   updatedAt: string;
 }
 
-interface RawContact extends Omit<Contact, 'lastName' | 'email' | 'phone' | 'title' | 'notes'> {
+interface RawContact extends Omit<Contact, 'lastName' | 'email'> {
   lastName: string | null;
   email: string | null;
-  phone: string | null;
-  title: string | null;
-  notes: string | null;
 }
 
 function normalize(c: RawContact): Contact {
@@ -27,9 +21,6 @@ function normalize(c: RawContact): Contact {
     ...c,
     lastName: c.lastName ?? '',
     email: c.email ?? '',
-    phone: c.phone ?? '',
-    title: c.title ?? '',
-    notes: c.notes ?? '',
   };
 }
 
@@ -37,9 +28,6 @@ export interface ContactCreateInput {
   firstName: string;
   lastName?: string;
   email?: string;
-  phone?: string;
-  title?: string;
-  notes?: string;
 }
 
 export interface ContactUpdateInput extends ContactCreateInput {

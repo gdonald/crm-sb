@@ -7,7 +7,7 @@ import { writeSession } from './session';
 const sample: Session = {
   token: 'abc',
   expiresAt: new Date(Date.now() + 60_000).toISOString(),
-  userId: 1, tenantId: 1, tenantSlug: 'demo', email: 'demo@demo.test', role: 'OWNER',
+  userId: 1, tenantId: 1, email: 'fred@aol.com',
 };
 
 describe('AuthContext', () => {
@@ -17,7 +17,7 @@ describe('AuthContext', () => {
     writeSession(sample);
     const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
     expect(result.current.isAuthenticated).toBe(true);
-    expect(result.current.session?.email).toBe('demo@demo.test');
+    expect(result.current.session?.email).toBe('fred@aol.com');
   });
 
   it('starts unauthenticated when no session is stored', () => {

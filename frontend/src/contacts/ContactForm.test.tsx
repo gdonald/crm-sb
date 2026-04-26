@@ -9,7 +9,7 @@ const fetchMock = vi.fn();
 function pagedCompanies(content: { id: number; name: string }[]) {
   return jsonResponse(200, {
     content: content.map((c) => ({
-      id: c.id, name: c.name, domain: null, industry: null, size: null, notes: null,
+      id: c.id, name: c.name,
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     })),
     page: { size: 200, number: 0, totalElements: content.length, totalPages: 1 },
@@ -29,8 +29,7 @@ describe('ContactForm', () => {
     fetchMock
       .mockResolvedValueOnce(pagedCompanies([{ id: 7, name: 'Acme' }]))
       .mockResolvedValueOnce(jsonResponse(201, {
-        id: 1, companyId: 7, firstName: 'Ada', lastName: null,
-        email: null, phone: null, title: null, notes: null,
+        id: 1, companyId: 7, firstName: 'Ada', lastName: null, email: null,
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }));
     renderWithProviders(
@@ -53,8 +52,7 @@ describe('ContactForm', () => {
   it('loads an existing contact, lets you change company, and saves', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse(200, {
-        id: 9, companyId: 7, firstName: 'Ada', lastName: 'Lovelace',
-        email: 'ada@acme.test', phone: null, title: null, notes: null,
+        id: 9, companyId: 7, firstName: 'Ada', lastName: 'Lovelace', email: 'ada@acme.test',
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }))
       .mockResolvedValueOnce(pagedCompanies([
@@ -62,8 +60,7 @@ describe('ContactForm', () => {
         { id: 8, name: 'Globex' },
       ]))
       .mockResolvedValueOnce(jsonResponse(200, {
-        id: 9, companyId: 8, firstName: 'Ada', lastName: 'Lovelace',
-        email: 'ada@acme.test', phone: null, title: null, notes: null,
+        id: 9, companyId: 8, firstName: 'Ada', lastName: 'Lovelace', email: 'ada@acme.test',
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z',
       }));
     renderWithProviders(
@@ -104,8 +101,7 @@ describe('ContactForm', () => {
     fetchMock
       .mockResolvedValueOnce(pagedCompanies([{ id: 7, name: 'Acme' }]))
       .mockResolvedValueOnce(jsonResponse(201, {
-        id: 1, companyId: 7, firstName: 'Ada', lastName: 'Lovelace',
-        email: 'ada@acme.test', phone: '555-0100', title: 'CTO', notes: 'founder',
+        id: 1, companyId: 7, firstName: 'Ada', lastName: 'Lovelace', email: 'ada@acme.test',
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }));
     renderWithProviders(
@@ -119,9 +115,6 @@ describe('ContactForm', () => {
     fireEvent.change(screen.getByLabelText(/first name/i), { target: { value: 'Ada' } });
     fireEvent.change(screen.getByLabelText(/last name/i), { target: { value: 'Lovelace' } });
     fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'ada@acme.test' } });
-    fireEvent.change(screen.getByLabelText(/^phone$/i), { target: { value: '555-0100' } });
-    fireEvent.change(screen.getByLabelText(/^title$/i), { target: { value: 'CTO' } });
-    fireEvent.change(screen.getByLabelText(/^notes$/i), { target: { value: 'founder' } });
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
     await waitFor(() => expect(screen.getByText('company-detail')).toBeInTheDocument());
@@ -131,7 +124,6 @@ describe('ContactForm', () => {
     const body = JSON.parse(post![1].body as string);
     expect(body).toMatchObject({
       firstName: 'Ada', lastName: 'Lovelace', email: 'ada@acme.test',
-      phone: '555-0100', title: 'CTO', notes: 'founder',
     });
   });
 

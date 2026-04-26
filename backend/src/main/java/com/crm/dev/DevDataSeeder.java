@@ -8,7 +8,6 @@ import com.crm.fieldtype.FieldType;
 import com.crm.fieldtype.FieldTypeRepository;
 import com.crm.tenant.Tenant;
 import com.crm.tenant.TenantRepository;
-import com.crm.user.Role;
 import com.crm.user.User;
 import com.crm.user.UserRepository;
 import org.slf4j.Logger;
@@ -27,9 +26,9 @@ class DevDataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
 
-    static final String TENANT_SLUG = "demo";
-    static final String DEMO_EMAIL = "demo@demo.test";
-    static final String DEMO_PASSWORD = "demo1234";
+    static final String TENANT_NAME = "Acme";
+    static final String DEMO_EMAIL = "fred@aol.com";
+    static final String DEMO_PASSWORD = "changeme";
 
     private final TenantRepository tenants;
     private final UserRepository users;
@@ -61,49 +60,38 @@ class DevDataSeeder implements CommandLineRunner {
             fieldTypes.save(new FieldType("text"));
         }
 
-        if (tenants.existsBySlug(TENANT_SLUG)) {
-            log.info("dev seed already present (tenant '{}'); skipping", TENANT_SLUG);
+        if (tenants.existsByName(TENANT_NAME)) {
+            log.info("dev seed already present (tenant '{}'); skipping", TENANT_NAME);
             return;
         }
 
-        Tenant t = tenants.save(new Tenant("Demo", TENANT_SLUG));
-        users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD), Role.OWNER));
+        Tenant t = tenants.save(new Tenant(TENANT_NAME));
+        users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD)));
 
-        Company acme    = companies.save(company(t.getId(), "Acme Corp",   "acme.test",    "Manufacturing", "200-500", "Long-time customer."));
-        Company globex  = companies.save(company(t.getId(), "Globex",      "globex.test",  "SaaS",          "50-200",  "Renewal Q3."));
-        Company initech = companies.save(company(t.getId(), "Initech",     "initech.test", "IT Services",   "10-50",   null));
-        Company hooli   = companies.save(company(t.getId(), "Hooli",       "hooli.test",   "Tech",          "1000+",   "Strategic account."));
+        Company acme    = companies.save(new Company(t.getId(), "Acme Corp"));
+        Company globex  = companies.save(new Company(t.getId(), "Globex"));
+        Company initech = companies.save(new Company(t.getId(), "Initech"));
+        Company hooli   = companies.save(new Company(t.getId(), "Hooli"));
 
         contacts.saveAll(List.of(
-            contact(t.getId(), acme.getId(),    "Ada",     "Lovelace",  "ada@acme.test",     "555-0101", "CTO"),
-            contact(t.getId(), acme.getId(),    "Charles", "Babbage",   "charles@acme.test", "555-0102", "VP Engineering"),
-            contact(t.getId(), globex.getId(),  "Grace",   "Hopper",    "grace@globex.test", "555-0201", "CEO"),
-            contact(t.getId(), globex.getId(),  "Alan",    "Turing",    "alan@globex.test",  "555-0202", "Head of Product"),
-            contact(t.getId(), initech.getId(), "Linus",   "Torvalds",  "linus@initech.test","555-0301", "Principal Engineer"),
-            contact(t.getId(), initech.getId(), "Margaret","Hamilton",  "maggie@initech.test","555-0302","Director of Eng"),
-            contact(t.getId(), hooli.getId(),   "Dennis",  "Ritchie",   "dennis@hooli.test", "555-0401", "Distinguished Engineer"),
-            contact(t.getId(), hooli.getId(),   "Barbara", "Liskov",    "barbara@hooli.test","555-0402", "VP Architecture"),
-            contact(t.getId(), hooli.getId(),   "Ken",     "Thompson",  "ken@hooli.test",    "555-0403", "Senior Fellow")
+            contact(t.getId(), acme.getId(),    "Ada",     "Lovelace",  "ada@acme.test"),
+            contact(t.getId(), acme.getId(),    "Charles", "Babbage",   "charles@acme.test"),
+            contact(t.getId(), globex.getId(),  "Grace",   "Hopper",    "grace@globex.test"),
+            contact(t.getId(), globex.getId(),  "Alan",    "Turing",    "alan@globex.test"),
+            contact(t.getId(), initech.getId(), "Linus",   "Torvalds",  "linus@initech.test"),
+            contact(t.getId(), initech.getId(), "Margaret","Hamilton",  "maggie@initech.test"),
+            contact(t.getId(), hooli.getId(),   "Dennis",  "Ritchie",   "dennis@hooli.test"),
+            contact(t.getId(), hooli.getId(),   "Barbara", "Liskov",    "barbara@hooli.test"),
+            contact(t.getId(), hooli.getId(),   "Ken",     "Thompson",  "ken@hooli.test")
         ));
 
-        log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_SLUG, DEMO_EMAIL, DEMO_PASSWORD);
+        log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
     }
 
-    private static Company company(Long tenantId, String name, String domain, String industry, String size, String notes) {
-        Company c = new Company(tenantId, name);
-        c.setDomain(domain);
-        c.setIndustry(industry);
-        c.setSize(size);
-        c.setNotes(notes);
-        return c;
-    }
-
-    private static Contact contact(Long tenantId, Long companyId, String first, String last, String email, String phone, String title) {
+    private static Contact contact(Long tenantId, Long companyId, String first, String last, String email) {
         Contact ct = new Contact(tenantId, companyId, first);
         ct.setLastName(last);
         ct.setEmail(email);
-        ct.setPhone(phone);
-        ct.setTitle(title);
         return ct;
     }
 }

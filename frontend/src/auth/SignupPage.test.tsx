@@ -42,7 +42,7 @@ describe('SignupPage', () => {
   it('creates a tenant and navigates to /companies', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
       token: 't', expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      userId: 1, tenantId: 1, tenantSlug: 'acme', email: 'a@b.test', role: 'OWNER',
+      userId: 1, tenantId: 1, email: 'a@b.test',
     }));
     renderSignup();
 
@@ -67,7 +67,7 @@ describe('SignupPage', () => {
   });
 
   it('shows the error message when signup fails', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(409, { message: 'tenant slug already taken' }));
+    fetchMock.mockResolvedValueOnce(jsonResponse(409, { message: 'tenant name already taken' }));
     renderSignup();
 
     fireEvent.change(screen.getByLabelText(/company \/ tenant name/i), { target: { value: 'Acme' } });
@@ -75,6 +75,6 @@ describe('SignupPage', () => {
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.click(screen.getByRole('button', { name: /create tenant/i }));
 
-    await waitFor(() => expect(screen.getByText(/tenant slug already taken/i)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/tenant name already taken/i)).toBeInTheDocument());
   });
 });

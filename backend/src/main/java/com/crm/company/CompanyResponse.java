@@ -5,10 +5,6 @@ import java.time.Instant;
 public record CompanyResponse(
     Long id,
     String name,
-    String domain,
-    String industry,
-    String size,
-    String notes,
     Instant createdAt,
     Instant updatedAt
 ) {
@@ -16,10 +12,6 @@ public record CompanyResponse(
         return new CompanyResponse(
             c.getId(),
             c.getName(),
-            c.getDomain(),
-            c.getIndustry(),
-            c.getSize(),
-            c.getNotes(),
             c.getCreatedAt(),
             c.getUpdatedAt()
         );

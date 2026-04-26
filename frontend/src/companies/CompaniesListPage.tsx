@@ -43,21 +43,15 @@ export default function CompaniesListPage() {
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Domain</th>
-                <th>Industry</th>
-                <th>Size</th>
               </tr>
             </thead>
             <tbody>
               {query.data.content.length === 0 && (
-                <tr><td colSpan={4} className="text-center text-muted">No companies yet.</td></tr>
+                <tr><td className="text-center text-muted">No companies yet.</td></tr>
               )}
               {query.data.content.map((c) => (
                 <tr key={c.id}>
                   <td><Link to={`/companies/${c.id}`}>{c.name}</Link></td>
-                  <td>{c.domain || '—'}</td>
-                  <td>{c.industry || '—'}</td>
-                  <td>{c.size || '—'}</td>
                 </tr>
               ))}
             </tbody>

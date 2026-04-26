@@ -3,9 +3,7 @@ export interface Session {
   expiresAt: string;
   userId: number;
   tenantId: number;
-  tenantSlug: string;
   email: string;
-  role: string;
 }
 
 const KEY = 'crm.session';

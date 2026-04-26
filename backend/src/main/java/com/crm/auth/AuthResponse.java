@@ -7,7 +7,5 @@ public record AuthResponse(
     Instant expiresAt,
     Long userId,
     Long tenantId,
-    String tenantSlug,
-    String email,
-    String role
+    String email
 ) {}

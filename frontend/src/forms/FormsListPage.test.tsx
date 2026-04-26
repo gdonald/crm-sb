@@ -12,7 +12,7 @@ function pagedForms(
 ) {
   return jsonResponse(200, {
     content: content.map((f) => ({
-      id: f.id, uuid: `u-${f.id}`, name: f.name, active: f.active ?? true,
+      id: f.id, name: f.name, active: f.active ?? true,
       recordCount: f.recordCount ?? 0,
       fields: [],
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',

@@ -18,7 +18,7 @@ function renderApp(initialPath = '/') {
 
 const session = {
   token: 't', expiresAt: new Date(Date.now() + 60_000).toISOString(),
-  userId: 1, tenantId: 1, tenantSlug: 'demo', email: 'demo@demo.test', role: 'OWNER',
+  userId: 1, tenantId: 1, email: 'fred@aol.com',
 };
 
 describe('App (unauthenticated)', () => {
@@ -34,6 +34,7 @@ describe('App (unauthenticated)', () => {
     expect(screen.queryByRole('link', { name: /^Companies$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Contacts$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Forms$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Tenants$/ })).not.toBeInTheDocument();
   });
 
   it('visiting / redirects to the sign-in page', () => {
@@ -58,15 +59,14 @@ describe('App (authenticated)', () => {
     writeSession(session);
   });
 
-  it('navbar shows the user dropdown with tenant slug + email', () => {
+  it('navbar shows the user dropdown with email', () => {
     renderApp('/login');
-    expect(screen.getByText(/demo@demo\.test/)).toBeInTheDocument();
-    expect(screen.getByText(/\(demo\)/)).toBeInTheDocument();
+    expect(screen.getByText(/fred@aol\.com/)).toBeInTheDocument();
   });
 
   it('clicking Sign out clears the session', () => {
     renderApp('/login');
-    fireEvent.click(screen.getByText(/demo@demo\.test/));
+    fireEvent.click(screen.getByText(/fred@aol\.com/));
     fireEvent.click(screen.getByText(/sign out/i));
     expect(window.localStorage.getItem('crm.session')).toBeNull();
   });
@@ -74,5 +74,10 @@ describe('App (authenticated)', () => {
   it('visiting / redirects to /companies when authenticated', () => {
     renderApp('/');
     expect(screen.getByRole('heading', { name: /^companies$/i })).toBeInTheDocument();
+  });
+
+  it('navbar shows the Tenants link when authenticated', () => {
+    renderApp('/login');
+    expect(screen.getByRole('link', { name: /^Tenants$/ })).toBeInTheDocument();
   });
 });

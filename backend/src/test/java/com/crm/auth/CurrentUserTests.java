@@ -39,14 +39,12 @@ class CurrentUserTests {
         setAuthenticatedJwt(jwtWithClaims(Map.of(
             "sub", "42",
             "tenantId", 7,
-            "email", "u@x.test",
-            "role", "OWNER"
+            "email", "u@x.test"
         )));
 
         assertThat(currentUser.userId()).isEqualTo(42L);
         assertThat(currentUser.tenantId()).isEqualTo(7L);
         assertThat(currentUser.email()).isEqualTo("u@x.test");
-        assertThat(currentUser.role()).isEqualTo("OWNER");
     }
 
     @Test
@@ -78,7 +76,7 @@ class CurrentUserTests {
     void throwsWhenAnonymousAuthentication() {
         SecurityContextHolder.getContext().setAuthentication(
             new AnonymousAuthenticationToken("k", "anon", List.of(() -> "ROLE_ANONYMOUS")));
-        assertThatThrownBy(currentUser::role)
+        assertThatThrownBy(currentUser::email)
             .isInstanceOf(IllegalStateException.class);
     }
 }

@@ -24,9 +24,6 @@ public class Tenant {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true)
-    private String slug;
-
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -37,14 +34,14 @@ public class Tenant {
 
     protected Tenant() {}
 
-    public Tenant(String name, String slug) {
+    public Tenant(String name) {
         this.name = name;
-        this.slug = slug;
     }
 
     public Long getId() { return id; }
     public String getName() { return name; }
-    public String getSlug() { return slug; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+
+    public void setName(String name) { this.name = name; }
 }

@@ -10,9 +10,6 @@ interface FormState {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
-  title: string;
-  notes: string;
 }
 
 interface Props {
@@ -28,7 +25,7 @@ export default function ContactForm({ mode }: Props) {
   const qc = useQueryClient();
 
   const [form, setForm] = useState<FormState>({
-    firstName: '', lastName: '', email: '', phone: '', title: '', notes: '',
+    firstName: '', lastName: '', email: '',
     companyId: initialCompanyId,
   });
 
@@ -48,7 +45,7 @@ export default function ContactForm({ mode }: Props) {
       const d = detail.data;
       setForm({
         companyId: d.companyId, firstName: d.firstName, lastName: d.lastName,
-        email: d.email, phone: d.phone, title: d.title, notes: d.notes,
+        email: d.email,
       });
     }
   }, [detail.data]);
@@ -118,32 +115,6 @@ export default function ContactForm({ mode }: Props) {
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 maxLength={255}
-              />
-            </Form.Group>
-            <div className="row">
-              <Form.Group className="mb-3 col-md-6" controlId="contact-phone">
-                <Form.Label>Phone</Form.Label>
-                <Form.Control
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  maxLength={64}
-                />
-              </Form.Group>
-              <Form.Group className="mb-3 col-md-6" controlId="contact-title">
-                <Form.Label>Title</Form.Label>
-                <Form.Control
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  maxLength={255}
-                />
-              </Form.Group>
-            </div>
-            <Form.Group className="mb-3" controlId="contact-notes">
-              <Form.Label>Notes</Form.Label>
-              <Form.Control
-                as="textarea" rows={3}
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
               />
             </Form.Group>
             <div className="d-flex gap-2">

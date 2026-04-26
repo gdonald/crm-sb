@@ -17,7 +17,7 @@ describe('CompanyForm', () => {
 
   it('creates a new company and navigates to its detail page', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(201, {
-      id: 42, name: 'Acme', domain: null, industry: null, size: null, notes: null,
+      id: 42, name: 'Acme',
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     }));
     renderWithProviders(
@@ -29,24 +29,21 @@ describe('CompanyForm', () => {
     );
 
     fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: 'Acme' } });
-    fireEvent.change(screen.getByLabelText(/^domain$/i), { target: { value: 'acme.test' } });
-    fireEvent.change(screen.getByLabelText(/^industry$/i), { target: { value: 'SaaS' } });
-    fireEvent.change(screen.getByLabelText(/^size$/i), { target: { value: '10-50' } });
-    fireEvent.change(screen.getByLabelText(/^notes$/i), { target: { value: 'lead' } });
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
 
     await waitFor(() => expect(screen.getByText('company-detail')).toBeInTheDocument());
     expect(fetchMock.mock.calls[0][1].method).toBe('POST');
+    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify({ name: 'Acme' }));
   });
 
   it('loads existing company data and updates on save', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse(200, {
-        id: 5, name: 'Old', domain: 'old.test', industry: '', size: '', notes: '',
+        id: 5, name: 'Old',
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }))
       .mockResolvedValueOnce(jsonResponse(200, {
-        id: 5, name: 'New', domain: 'old.test', industry: '', size: '', notes: '',
+        id: 5, name: 'New',
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z',
       }));
     renderWithProviders(

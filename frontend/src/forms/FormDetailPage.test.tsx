@@ -7,9 +7,9 @@ import { jsonResponse, noContentResponse, renderWithProviders } from '../test-ut
 const fetchMock = vi.fn();
 
 const formResponse = (overrides: { fields?: unknown[] } = {}) => jsonResponse(200, {
-  id: 1, uuid: 'abc-uuid', name: 'Contact Us', active: true,
+  id: 1, name: 'Contact Us', active: true,
   fields: overrides.fields ?? [{
-    id: 9, uuid: 'fu', fieldTypeId: 1, fieldTypeName: 'text',
+    id: 9, fieldTypeId: 1, fieldTypeName: 'text',
     name: 'msg', label: 'Message', placeholder: null, help: null, position: 0,
   }],
   createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
@@ -32,7 +32,6 @@ describe('FormDetailPage', () => {
       '/forms/1',
     );
     expect(await screen.findByRole('heading', { name: 'Contact Us' })).toBeInTheDocument();
-    expect(screen.getByText('abc-uuid')).toBeInTheDocument();
     expect(screen.getByText('Message')).toBeInTheDocument();
     expect(screen.getByText('text')).toBeInTheDocument();
   });
@@ -77,7 +76,7 @@ describe('FormDetailPage', () => {
 
   it('renders an inactive form status', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
-      id: 1, uuid: 'u', name: 'F', active: false, fields: [],
+      id: 1, name: 'F', active: false, fields: [],
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     }));
     renderWithProviders(

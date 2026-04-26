@@ -45,9 +45,6 @@ export default function SignupPage() {
                 required
                 autoFocus
               />
-              <Form.Text className="text-muted">
-                A URL-friendly slug is derived from this name and used at sign-in.
-              </Form.Text>
             </Form.Group>
             <Form.Group className="mb-3" controlId="signup-email">
               <Form.Label>Owner email</Form.Label>

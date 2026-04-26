@@ -2,7 +2,6 @@ package com.crm.auth;
 
 import com.crm.tenant.Tenant;
 import com.crm.tenant.TenantRepository;
-import com.crm.user.Role;
 import com.crm.user.User;
 import com.crm.user.UserRepository;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -11,11 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.text.Normalizer;
 import java.util.Locale;
 
 import static org.springframework.http.HttpStatus.CONFLICT;
-import static org.springframework.http.HttpStatus.NOT_FOUND;
 
 @Service
 public class AuthService {
@@ -34,29 +31,30 @@ public class AuthService {
 
     @Transactional
     public AuthResponse signup(SignupRequest req) {
-        String slug = slugify(req.tenantName());
-        if (tenants.existsBySlug(slug)) {
-            throw new ResponseStatusException(CONFLICT, "tenant slug already taken: " + slug);
+        String email = req.email().toLowerCase(Locale.ROOT);
+        if (users.existsByEmail(email)) {
+            throw new ResponseStatusException(CONFLICT, "email already taken: " + email);
         }
-        Tenant tenant = tenants.save(new Tenant(req.tenantName(), slug));
+        if (tenants.existsByName(req.tenantName())) {
+            throw new ResponseStatusException(CONFLICT, "tenant name already taken: " + req.tenantName());
+        }
+        Tenant tenant = tenants.save(new Tenant(req.tenantName()));
         User user = users.save(new User(
             tenant.getId(),
-            req.email().toLowerCase(Locale.ROOT),
-            passwordEncoder.encode(req.password()),
-            Role.OWNER
+            email,
+            passwordEncoder.encode(req.password())
         ));
         return toResponse(user, tenant);
     }
 
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest req) {
-        Tenant tenant = tenants.findBySlug(req.tenantSlug())
-            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "tenant not found"));
-        User user = users.findByTenantIdAndEmail(tenant.getId(), req.email().toLowerCase(Locale.ROOT))
+        User user = users.findByEmail(req.email().toLowerCase(Locale.ROOT))
             .orElseThrow(() -> new BadCredentialsException("invalid credentials"));
         if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("invalid credentials");
         }
+        Tenant tenant = tenants.getReferenceById(user.getTenantId());
         return toResponse(user, tenant);
     }
 
@@ -67,18 +65,7 @@ public class AuthService {
             issued.expiresAt(),
             user.getId(),
             tenant.getId(),
-            tenant.getSlug(),
-            user.getEmail(),
-            user.getRole().name()
+            user.getEmail()
         );
-    }
-
-    static String slugify(String input) {
-        String normalized = Normalizer.normalize(input, Normalizer.Form.NFKD)
-            .replaceAll("\\p{M}", "");
-        String slug = normalized.toLowerCase(Locale.ROOT)
-            .replaceAll("[^a-z0-9]+", "-")
-            .replaceAll("(^-|-$)", "");
-        return slug.isEmpty() ? "tenant" : slug;
     }
 }

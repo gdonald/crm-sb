@@ -4,9 +4,5 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record CompanyCreateRequest(
-    @NotBlank @Size(max = 255) String name,
-    @Size(max = 255) String domain,
-    @Size(max = 255) String industry,
-    @Size(max = 64) String size,
-    String notes
+    @NotBlank @Size(max = 255) String name
 ) {}

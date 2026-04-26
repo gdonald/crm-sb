@@ -27,9 +27,9 @@ describe('forms API client', () => {
   it('listForms normalizes nullable field strings on returned forms', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
       content: [{
-        id: 1, uuid: 'u', name: 'F', active: true,
+        id: 1, name: 'F', active: true,
         fields: [{
-          id: 9, uuid: 'fu', fieldTypeId: 1, fieldTypeName: 'text',
+          id: 9, fieldTypeId: 1, fieldTypeName: 'text',
           name: 'msg', label: 'Msg', placeholder: null, help: null, position: 0,
         }],
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
@@ -44,9 +44,9 @@ describe('forms API client', () => {
 
   it('getForm fetches by id and normalizes', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
-      id: 7, uuid: 'u', name: 'F', active: true,
+      id: 7, name: 'F', active: true,
       fields: [{
-        id: 9, uuid: 'fu', fieldTypeId: 1, fieldTypeName: 'text',
+        id: 9, fieldTypeId: 1, fieldTypeName: 'text',
         name: 'msg', label: 'Msg', placeholder: 'p', help: 'h', position: 0,
       }],
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
@@ -59,7 +59,7 @@ describe('forms API client', () => {
 
   it('createForm POSTs the input body', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(201, {
-      id: 1, uuid: 'u', name: 'New', active: true, fields: [],
+      id: 1, name: 'New', active: true, fields: [],
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     }));
     await createForm({ name: 'New', fields: [{ fieldTypeId: 1, name: 'a', label: 'A' }] });

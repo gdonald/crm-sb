@@ -28,9 +28,6 @@ public class Field {
     @Column(name = "field_type_id", nullable = false)
     private Long fieldTypeId;
 
-    @Column(nullable = false, unique = true, length = 36)
-    private String uuid;
-
     @Column(nullable = false)
     private String name;
 
@@ -40,7 +37,7 @@ public class Field {
     @Column
     private String placeholder;
 
-    @Column(columnDefinition = "TEXT")
+    @Column
     private String help;
 
     @CreatedDate
@@ -53,10 +50,9 @@ public class Field {
 
     protected Field() {}
 
-    public Field(Long tenantId, Long fieldTypeId, String uuid, String name, String label) {
+    public Field(Long tenantId, Long fieldTypeId, String name, String label) {
         this.tenantId = tenantId;
         this.fieldTypeId = fieldTypeId;
-        this.uuid = uuid;
         this.name = name;
         this.label = label;
     }
@@ -64,7 +60,6 @@ public class Field {
     public Long getId() { return id; }
     public Long getTenantId() { return tenantId; }
     public Long getFieldTypeId() { return fieldTypeId; }
-    public String getUuid() { return uuid; }
     public String getName() { return name; }
     public String getLabel() { return label; }
     public String getPlaceholder() { return placeholder; }

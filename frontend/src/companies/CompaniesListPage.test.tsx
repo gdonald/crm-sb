@@ -6,11 +6,10 @@ import { jsonResponse, renderWithProviders } from '../test-utils';
 
 const fetchMock = vi.fn();
 
-function pagedCompanies(content: { id: number; name: string; domain?: string }[], totalPages = 1) {
+function pagedCompanies(content: { id: number; name: string }[], totalPages = 1) {
   return jsonResponse(200, {
     content: content.map((c) => ({
-      id: c.id, name: c.name, domain: c.domain ?? null,
-      industry: null, size: null, notes: null,
+      id: c.id, name: c.name,
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     })),
     page: { size: 20, number: 0, totalElements: content.length, totalPages },
@@ -28,7 +27,7 @@ describe('CompaniesListPage', () => {
 
   it('renders companies returned from the API', async () => {
     fetchMock.mockResolvedValueOnce(pagedCompanies([
-      { id: 1, name: 'Acme', domain: 'acme.test' },
+      { id: 1, name: 'Acme' },
       { id: 2, name: 'Globex' },
     ]));
     renderWithProviders(

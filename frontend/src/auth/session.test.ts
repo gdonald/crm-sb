@@ -7,9 +7,7 @@ const sample: Session = {
   expiresAt: new Date(Date.now() + 60_000).toISOString(),
   userId: 1,
   tenantId: 1,
-  tenantSlug: 'demo',
-  email: 'demo@demo.test',
-  role: 'OWNER',
+  email: 'fred@aol.com',
 };
 
 describe('session storage', () => {

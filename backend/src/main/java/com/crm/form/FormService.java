@@ -17,7 +17,6 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
@@ -75,14 +74,14 @@ public class FormService {
             throw new ResponseStatusException(CONFLICT, "form name already exists");
         }
 
-        Form form = forms.save(new Form(tenantId, UUID.randomUUID().toString(), req.name()));
+        Form form = forms.save(new Form(tenantId, req.name()));
 
         List<FormField> attachments = new java.util.ArrayList<>();
         for (int i = 0; i < req.fields().size(); i++) {
             FormCreateRequest.FieldRequest fr = req.fields().get(i);
             FieldType type = fieldTypes.findById(fr.fieldTypeId())
                 .orElseThrow(() -> new ResponseStatusException(BAD_REQUEST, "unknown fieldTypeId"));
-            Field field = new Field(tenantId, type.getId(), UUID.randomUUID().toString(), fr.name(), fr.label());
+            Field field = new Field(tenantId, type.getId(), fr.name(), fr.label());
             field.setPlaceholder(fr.placeholder());
             field.setHelp(fr.help());
             field = fields.save(field);
@@ -124,7 +123,7 @@ public class FormService {
             Field f = fieldsById.get(att.getFieldId());
             FieldType t = typesById.get(f.getFieldTypeId());
             return new FormResponse.FieldResponse(
-                f.getId(), f.getUuid(),
+                f.getId(),
                 t.getId(), t.getName(),
                 f.getName(), f.getLabel(), f.getPlaceholder(), f.getHelp(),
                 att.getPosition()
@@ -134,7 +133,7 @@ public class FormService {
 
     private static FormResponse toResponse(Form f, List<FormResponse.FieldResponse> fields, long recordCount) {
         return new FormResponse(
-            f.getId(), f.getUuid(), f.getName(), f.isActive(),
+            f.getId(), f.getName(), f.isActive(),
             recordCount, fields, f.getCreatedAt(), f.getUpdatedAt()
         );
     }

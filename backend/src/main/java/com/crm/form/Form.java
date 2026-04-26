@@ -29,9 +29,6 @@ public class Form {
     @Column(name = "tenant_id", nullable = false)
     private Long tenantId;
 
-    @Column(nullable = false, unique = true, length = 36)
-    private String uuid;
-
     @Column(nullable = false)
     private String name;
 
@@ -48,15 +45,13 @@ public class Form {
 
     protected Form() {}
 
-    public Form(Long tenantId, String uuid, String name) {
+    public Form(Long tenantId, String name) {
         this.tenantId = tenantId;
-        this.uuid = uuid;
         this.name = name;
     }
 
     public Long getId() { return id; }
     public Long getTenantId() { return tenantId; }
-    public String getUuid() { return uuid; }
     public String getName() { return name; }
     public boolean isActive() { return active; }
     public Instant getCreatedAt() { return createdAt; }

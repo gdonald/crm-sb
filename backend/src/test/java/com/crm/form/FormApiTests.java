@@ -57,7 +57,6 @@ class FormApiTests extends IntegrationTestBase {
             .andExpect(status().isCreated())
             .andExpect(header().string("Location", startsWith("/api/v1/forms/")))
             .andExpect(jsonPath("$.id").isNumber())
-            .andExpect(jsonPath("$.uuid").isString())
             .andExpect(jsonPath("$.name").value("Contact Us"))
             .andExpect(jsonPath("$.active").value(true))
             .andExpect(jsonPath("$.fields", hasSize(1)))

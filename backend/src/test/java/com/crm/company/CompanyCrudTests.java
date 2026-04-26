@@ -26,13 +26,12 @@ class CompanyCrudTests extends IntegrationTestBase {
         MvcResult created = mvc.perform(authed(post("/api/v1/companies"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"name":"Acme","domain":"acme.test","industry":"SaaS","size":"50-200","notes":"hot lead"}
+                    {"name":"Acme"}
                     """))
             .andExpect(status().isCreated())
             .andExpect(header().string("Location", org.hamcrest.Matchers.startsWith("/api/v1/companies/")))
             .andExpect(jsonPath("$.id").isNumber())
             .andExpect(jsonPath("$.name").value("Acme"))
-            .andExpect(jsonPath("$.domain").value("acme.test"))
             .andReturn();
         long id = json.readTree(created.getResponse().getContentAsString()).get("id").asLong();
 
@@ -43,16 +42,15 @@ class CompanyCrudTests extends IntegrationTestBase {
 
         mvc.perform(authed(get("/api/v1/companies/" + id), token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.industry").value("SaaS"));
+            .andExpect(jsonPath("$.name").value("Acme"));
 
         mvc.perform(authed(put("/api/v1/companies/" + id), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"name":"Acme Inc","domain":"acme.io","industry":"SaaS","size":"200-500","notes":"closed"}
+                    {"name":"Acme Inc"}
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.name").value("Acme Inc"))
-            .andExpect(jsonPath("$.size").value("200-500"));
+            .andExpect(jsonPath("$.name").value("Acme Inc"));
 
         mvc.perform(authed(delete("/api/v1/companies/" + id), token))
             .andExpect(status().isNoContent());
@@ -111,6 +109,63 @@ class CompanyCrudTests extends IntegrationTestBase {
         mvc.perform(authed(get("/api/v1/companies/" + companyId), tokenA))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.name").value("Tenant A Company"));
+    }
+
+    @Test
+    void createRejectsDuplicateNameWithinTenant() throws Exception {
+        String token = signupAndGetToken();
+        createCompany(token, "Acme");
+        mvc.perform(authed(post("/api/v1/companies"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name":"Acme"}
+                    """))
+            .andExpect(status().isConflict());
+    }
+
+    @Test
+    void updateRejectsDuplicateNameWithinTenant() throws Exception {
+        String token = signupAndGetToken();
+        createCompany(token, "Alpha");
+        long bId = json.readTree(
+            createCompany(token, "Beta").getResponse().getContentAsString()
+        ).get("id").asLong();
+
+        mvc.perform(authed(put("/api/v1/companies/" + bId), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name":"Alpha"}
+                    """))
+            .andExpect(status().isConflict());
+    }
+
+    @Test
+    void updateAllowsKeepingOwnName() throws Exception {
+        String token = signupAndGetToken();
+        long id = json.readTree(
+            createCompany(token, "Stable").getResponse().getContentAsString()
+        ).get("id").asLong();
+
+        mvc.perform(authed(put("/api/v1/companies/" + id), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name":"Stable"}
+                    """))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void duplicateNameAllowedAcrossTenants() throws Exception {
+        String tokenA = signupAndGetToken();
+        String tokenB = signupAndGetToken();
+
+        createCompany(tokenA, "Acme");
+        mvc.perform(authed(post("/api/v1/companies"), tokenB)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name":"Acme"}
+                    """))
+            .andExpect(status().isCreated());
     }
 
     @Test

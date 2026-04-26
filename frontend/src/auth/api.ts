@@ -8,7 +8,6 @@ export interface SignupRequest {
 }
 
 export interface LoginRequest {
-  tenantSlug: string;
   email: string;
   password: string;
 }

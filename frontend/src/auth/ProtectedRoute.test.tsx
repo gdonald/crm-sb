@@ -29,7 +29,7 @@ describe('ProtectedRoute', () => {
   it('renders the protected children when authenticated', () => {
     writeSession({
       token: 't', expiresAt: new Date(Date.now() + 60_000).toISOString(),
-      userId: 1, tenantId: 1, tenantSlug: 'demo', email: 'demo@demo.test', role: 'OWNER',
+      userId: 1, tenantId: 1, email: 'fred@aol.com',
     });
     renderWithRoutes('/secret');
     expect(screen.getByText('secret-page')).toBeInTheDocument();

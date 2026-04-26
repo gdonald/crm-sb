@@ -7,9 +7,9 @@ import { jsonResponse, renderWithProviders } from '../test-utils';
 const fetchMock = vi.fn();
 
 const formResponse = (overrides: { fields?: unknown[] } = {}) => jsonResponse(200, {
-  id: 1, uuid: 'u', name: 'Contact Us', active: true,
+  id: 1, name: 'Contact Us', active: true,
   fields: overrides.fields ?? [{
-    id: 9, uuid: 'fu', fieldTypeId: 1, fieldTypeName: 'text',
+    id: 9, fieldTypeId: 1, fieldTypeName: 'text',
     name: 'msg', label: 'Message', placeholder: 'How can we help?', help: 'Be brief', position: 0,
   }],
   createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
@@ -113,9 +113,9 @@ describe('FormSubmitPage', () => {
 
   it('renders a field with no help text without breaking', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
-      id: 1, uuid: 'u', name: 'F', active: true,
+      id: 1, name: 'F', active: true,
       fields: [{
-        id: 9, uuid: 'fu', fieldTypeId: 1, fieldTypeName: 'text',
+        id: 9, fieldTypeId: 1, fieldTypeName: 'text',
         name: 'a', label: 'A', placeholder: null, help: null, position: 0,
       }],
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',

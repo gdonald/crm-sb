@@ -37,15 +37,6 @@ public class Contact {
     @Column
     private String email;
 
-    @Column(length = 64)
-    private String phone;
-
-    @Column
-    private String title;
-
-    @Column(columnDefinition = "TEXT")
-    private String notes;
-
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -68,9 +59,6 @@ public class Contact {
     public String getFirstName() { return firstName; }
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
-    public String getPhone() { return phone; }
-    public String getTitle() { return title; }
-    public String getNotes() { return notes; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
@@ -78,7 +66,4 @@ public class Contact {
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }
-    public void setPhone(String phone) { this.phone = phone; }
-    public void setTitle(String title) { this.title = title; }
-    public void setNotes(String notes) { this.notes = notes; }
 }
