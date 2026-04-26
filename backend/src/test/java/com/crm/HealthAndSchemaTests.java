@@ -27,6 +27,6 @@ class HealthAndSchemaTests extends IntegrationTestBase {
         List<String> tables = jdbc.queryForList(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
             String.class);
-        assertThat(tables).contains("tenants", "users", "companies", "contacts");
+        assertThat(tables).contains("tenants", "users", "companies", "contacts", "field_types", "fields", "forms", "form_fields", "form_records", "form_field_records");
     }
 }

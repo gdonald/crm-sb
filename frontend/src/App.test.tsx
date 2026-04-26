@@ -33,6 +33,7 @@ describe('App (unauthenticated)', () => {
     expect(screen.getByRole('link', { name: /^Sign up$/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Companies$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Contacts$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Forms$/ })).not.toBeInTheDocument();
   });
 
   it('visiting / redirects to the sign-in page', () => {

@@ -127,6 +127,21 @@
 						<exclude>com/crm/contact/ContactCreateRequest.class</exclude>
 						<exclude>com/crm/contact/ContactResponse.class</exclude>
 						<exclude>com/crm/contact/ContactUpdateRequest.class</exclude>
+						<exclude>com/crm/field/Field.class</exclude>
+						<exclude>com/crm/fieldtype/FieldType.class</exclude>
+						<exclude>com/crm/fieldtype/FieldTypeResponse.class</exclude>
+						<exclude>com/crm/form/Form.class</exclude>
+						<exclude>com/crm/form/FormCreateRequest.class</exclude>
+						<exclude>com/crm/form/FormCreateRequest$FieldRequest.class</exclude>
+						<exclude>com/crm/form/FormResponse.class</exclude>
+						<exclude>com/crm/form/FormResponse$FieldResponse.class</exclude>
+						<exclude>com/crm/formfield/FormField.class</exclude>
+						<exclude>com/crm/formfieldrecord/FormFieldRecord.class</exclude>
+						<exclude>com/crm/formrecord/FormRecord.class</exclude>
+						<exclude>com/crm/formrecord/FormRecordCreateRequest.class</exclude>
+						<exclude>com/crm/formrecord/FormRecordCreateRequest$ValueRequest.class</exclude>
+						<exclude>com/crm/formrecord/FormRecordResponse.class</exclude>
+						<exclude>com/crm/formrecord/FormRecordResponse$ValueResponse.class</exclude>
 						<exclude>com/crm/tenant/Tenant.class</exclude>
 						<exclude>com/crm/user/User.class</exclude>
 					</excludes>

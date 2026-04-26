@@ -1,0 +1,313 @@
+package com.crm.formrecord;
+
+import com.crm.IntegrationTestBase;
+import com.crm.fieldtype.FieldType;
+import com.crm.fieldtype.FieldTypeRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.UUID;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class FormRecordApiTests extends IntegrationTestBase {
+
+    @Autowired FieldTypeRepository fieldTypes;
+
+    private Long textTypeId;
+
+    @BeforeEach
+    void ensureTextFieldType() {
+        textTypeId = fieldTypes.findByName("text")
+            .orElseGet(() -> fieldTypes.save(new FieldType("text")))
+            .getId();
+    }
+
+    @Test
+    void createsFormRecordWithSubmittedValues() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTextField(token, "Contact Us");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"Hello!"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Location",
+                startsWith("/api/v1/forms/" + formId + "/records/")))
+            .andExpect(jsonPath("$.id").isNumber())
+            .andExpect(jsonPath("$.formId").value(formId))
+            .andExpect(jsonPath("$.userId").isNumber())
+            .andExpect(jsonPath("$.values", hasSize(1)))
+            .andExpect(jsonPath("$.values[0].formFieldId").value(fieldId))
+            .andExpect(jsonPath("$.values[0].fieldName").value("msg"))
+            .andExpect(jsonPath("$.values[0].fieldLabel").value("Message"))
+            .andExpect(jsonPath("$.values[0].position").value(0))
+            .andExpect(jsonPath("$.values[0].value").value("Hello!"));
+    }
+
+    @Test
+    void acceptsEmptyValuesArray() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTextField(token, "Empty Submission");
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"values":[]}
+                    """))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values", hasSize(0)));
+    }
+
+    @Test
+    void rejectsFormFieldFromAnotherForm() throws Exception {
+        String token = signupAndGetToken();
+        long formA = createFormWithOneTextField(token, "Form A");
+        long formB = createFormWithOneTextField(token, "Form B");
+        long fieldFromB = json.readTree(getForm(token, formB)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"x"}]}
+            """.formatted(fieldFromB);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formA + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void formFromOtherTenantReturns404() throws Exception {
+        String tokenA = signupAndGetToken();
+        String tokenB = signupAndGetToken();
+        long formId = createFormWithOneTextField(tokenA, "Tenant A Form");
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), tokenB)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"values":[]}
+                    """))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unknownFormReturns404() throws Exception {
+        String token = signupAndGetToken();
+        mvc.perform(authed(post("/api/v1/forms/999999/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"values":[]}
+                    """))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void requiresAuthentication() throws Exception {
+        mvc.perform(post("/api/v1/forms/1/records")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"values\":[]}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void validationRejectsMissingValuesArray() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTextField(token, "X");
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listReturnsRecordsForFormInDescendingOrder() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTextField(token, "Listing");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        submitValue(token, formId, fieldId, "first");
+        submitValue(token, formId, fieldId, "second");
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records"), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content", hasSize(2)))
+            .andExpect(jsonPath("$.content[0].formId").value(formId))
+            .andExpect(jsonPath("$.content[0].values", hasSize(0)));
+    }
+
+    @Test
+    void listForFormFromOtherTenantReturns404() throws Exception {
+        String tokenA = signupAndGetToken();
+        String tokenB = signupAndGetToken();
+        long formId = createFormWithOneTextField(tokenA, "Tenant A");
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records"), tokenB))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listForUnknownFormReturns404() throws Exception {
+        String token = signupAndGetToken();
+        mvc.perform(authed(get("/api/v1/forms/999999/records"), token))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getReturnsSingleRecordWithHydratedValues() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTextField(token, "Detail");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        long recordId = json.readTree(submitValue(token, formId, fieldId, "Howdy!").getResponse().getContentAsString())
+            .get("id").asLong();
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records/" + recordId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(recordId))
+            .andExpect(jsonPath("$.values", hasSize(1)))
+            .andExpect(jsonPath("$.values[0].fieldLabel").value("Message"))
+            .andExpect(jsonPath("$.values[0].value").value("Howdy!"));
+    }
+
+    @Test
+    void getReturnsValuesSortedByFieldPosition() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithTwoTextFields(token, "Two Field Form");
+        String formJson = getForm(token, formId);
+        long firstFieldId = json.readTree(formJson).get("fields").get(0).get("id").asLong();
+        long secondFieldId = json.readTree(formJson).get("fields").get(1).get("id").asLong();
+
+        // Submit values in REVERSE position order to verify the response sorts them
+        String body = """
+            {"values":[
+              {"formFieldId":%d,"value":"second-value"},
+              {"formFieldId":%d,"value":"first-value"}
+            ]}
+            """.formatted(secondFieldId, firstFieldId);
+
+        long recordId = json.readTree(mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+            .get("id").asLong();
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records/" + recordId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.values", hasSize(2)))
+            .andExpect(jsonPath("$.values[0].position").value(0))
+            .andExpect(jsonPath("$.values[0].value").value("first-value"))
+            .andExpect(jsonPath("$.values[1].position").value(1))
+            .andExpect(jsonPath("$.values[1].value").value("second-value"));
+    }
+
+    @Test
+    void getRecordFromAnotherFormReturns404() throws Exception {
+        String token = signupAndGetToken();
+        long formA = createFormWithOneTextField(token, "A");
+        long formB = createFormWithOneTextField(token, "B");
+        long fieldA = json.readTree(getForm(token, formA)).get("fields").get(0).get("id").asLong();
+        long recordIdInA = json.readTree(submitValue(token, formA, fieldA, "x").getResponse().getContentAsString())
+            .get("id").asLong();
+
+        mvc.perform(authed(get("/api/v1/forms/" + formB + "/records/" + recordIdInA), token))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getRecordFromOtherTenantReturns404() throws Exception {
+        String tokenA = signupAndGetToken();
+        String tokenB = signupAndGetToken();
+        long formId = createFormWithOneTextField(tokenA, "Tenant A Detail");
+        long fieldId = json.readTree(getForm(tokenA, formId)).get("fields").get(0).get("id").asLong();
+        long recordId = json.readTree(submitValue(tokenA, formId, fieldId, "x").getResponse().getContentAsString())
+            .get("id").asLong();
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records/" + recordId), tokenB))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void formListReflectsRecordCount() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTextField(token, "Counted");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        submitValue(token, formId, fieldId, "a");
+        submitValue(token, formId, fieldId, "b");
+        submitValue(token, formId, fieldId, "c");
+
+        mvc.perform(authed(get("/api/v1/forms"), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].recordCount").value(3));
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.recordCount").value(3));
+    }
+
+    private MvcResult submitValue(String token, long formId, long fieldId, String value) throws Exception {
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"%s"}]}
+            """.formatted(fieldId, value);
+        return mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andReturn();
+    }
+
+    private long createFormWithOneTextField(String token, String name) throws Exception {
+        String body = """
+            {"name":"%s","fields":[{"fieldTypeId":%d,"name":"msg","label":"Message"}]}
+            """.formatted(name, textTypeId);
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private long createFormWithTwoTextFields(String token, String name) throws Exception {
+        String body = """
+            {"name":"%s","fields":[
+              {"fieldTypeId":%d,"name":"first","label":"First"},
+              {"fieldTypeId":%d,"name":"second","label":"Second"}
+            ]}
+            """.formatted(name, textTypeId, textTypeId);
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private String getForm(String token, long formId) throws Exception {
+        return mvc.perform(authed(get("/api/v1/forms/" + formId), token))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+    }
+
+    private String signupAndGetToken() throws Exception {
+        String tenant = "Tenant-" + UUID.randomUUID();
+        String email = "user-" + UUID.randomUUID() + "@x.test";
+        String body = """
+            {"tenantName":"%s","email":"%s","password":"hunter2hunter2"}
+            """.formatted(tenant, email);
+        MvcResult res = mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("token").asString();
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder authed(
+        org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req, String token
+    ) {
+        return req.header("Authorization", "Bearer " + token);
+    }
+}

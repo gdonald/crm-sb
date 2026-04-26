@@ -2,6 +2,7 @@ package com.crm.dev;
 
 import com.crm.company.CompanyRepository;
 import com.crm.contact.ContactRepository;
+import com.crm.fieldtype.FieldTypeRepository;
 import com.crm.tenant.TenantRepository;
 import com.crm.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ class DevDataSeederTests {
     @Autowired UserRepository users;
     @Autowired CompanyRepository companies;
     @Autowired ContactRepository contacts;
+    @Autowired FieldTypeRepository fieldTypes;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired JdbcTemplate jdbc;
     @Autowired DevDataSeeder seeder;
@@ -29,6 +31,7 @@ class DevDataSeederTests {
     @BeforeEach
     void resetDatabase() {
         jdbc.execute("TRUNCATE TABLE tenants RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE TABLE field_types RESTART IDENTITY CASCADE");
     }
 
     @Test
@@ -41,6 +44,13 @@ class DevDataSeederTests {
     }
 
     @Test
+    void seederSeedsTextFieldType() {
+        seeder.run();
+
+        assertThat(fieldTypes.findByName("text")).isPresent();
+    }
+
+    @Test
     void seederIsIdempotent() {
         seeder.run();
         seeder.run();
@@ -48,6 +58,7 @@ class DevDataSeederTests {
         assertThat(tenants.count()).isEqualTo(1);
         assertThat(companies.count()).isEqualTo(4);
         assertThat(contacts.count()).isEqualTo(9);
+        assertThat(fieldTypes.count()).isEqualTo(1);
     }
 
     @Test

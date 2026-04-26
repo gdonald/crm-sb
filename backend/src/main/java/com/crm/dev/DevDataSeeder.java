@@ -4,6 +4,8 @@ import com.crm.company.Company;
 import com.crm.company.CompanyRepository;
 import com.crm.contact.Contact;
 import com.crm.contact.ContactRepository;
+import com.crm.fieldtype.FieldType;
+import com.crm.fieldtype.FieldTypeRepository;
 import com.crm.tenant.Tenant;
 import com.crm.tenant.TenantRepository;
 import com.crm.user.Role;
@@ -33,6 +35,7 @@ class DevDataSeeder implements CommandLineRunner {
     private final UserRepository users;
     private final CompanyRepository companies;
     private final ContactRepository contacts;
+    private final FieldTypeRepository fieldTypes;
     private final PasswordEncoder passwordEncoder;
 
     DevDataSeeder(
@@ -40,18 +43,24 @@ class DevDataSeeder implements CommandLineRunner {
         UserRepository users,
         CompanyRepository companies,
         ContactRepository contacts,
+        FieldTypeRepository fieldTypes,
         PasswordEncoder passwordEncoder
     ) {
         this.tenants = tenants;
         this.users = users;
         this.companies = companies;
         this.contacts = contacts;
+        this.fieldTypes = fieldTypes;
         this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        if (!fieldTypes.existsByName("text")) {
+            fieldTypes.save(new FieldType("text"));
+        }
+
         if (tenants.existsBySlug(TENANT_SLUG)) {
             log.info("dev seed already present (tenant '{}'); skipping", TENANT_SLUG);
             return;
