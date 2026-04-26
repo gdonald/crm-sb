@@ -142,8 +142,10 @@
 						<exclude>com/crm/formrecord/FormRecordCreateRequest$ValueRequest.class</exclude>
 						<exclude>com/crm/formrecord/FormRecordResponse.class</exclude>
 						<exclude>com/crm/formrecord/FormRecordResponse$ValueResponse.class</exclude>
+						<exclude>com/crm/role/Role.class</exclude>
 						<exclude>com/crm/tenant/Tenant.class</exclude>
 						<exclude>com/crm/user/User.class</exclude>
+						<exclude>com/crm/userrole/UserRole.class</exclude>
 					</excludes>
 				</configuration>
 				<executions>

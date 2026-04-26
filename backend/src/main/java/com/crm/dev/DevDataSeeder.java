@@ -6,10 +6,14 @@ import com.crm.contact.Contact;
 import com.crm.contact.ContactRepository;
 import com.crm.fieldtype.FieldType;
 import com.crm.fieldtype.FieldTypeRepository;
+import com.crm.role.Role;
+import com.crm.role.RoleRepository;
 import com.crm.tenant.Tenant;
 import com.crm.tenant.TenantRepository;
 import com.crm.user.User;
 import com.crm.user.UserRepository;
+import com.crm.userrole.UserRole;
+import com.crm.userrole.UserRoleRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -29,12 +33,18 @@ class DevDataSeeder implements CommandLineRunner {
     static final String TENANT_NAME = "Acme";
     static final String DEMO_EMAIL = "fred@aol.com";
     static final String DEMO_PASSWORD = "changeme";
+    static final String OWNER_EMAIL = "gd@arkclear.net";
+    static final String OWNER_PASSWORD = "changeme";
+    static final String ROLE_ADMIN = "Admin";
+    static final String ROLE_OWNER = "Owner";
 
     private final TenantRepository tenants;
     private final UserRepository users;
     private final CompanyRepository companies;
     private final ContactRepository contacts;
     private final FieldTypeRepository fieldTypes;
+    private final RoleRepository roles;
+    private final UserRoleRepository userRoles;
     private final PasswordEncoder passwordEncoder;
 
     DevDataSeeder(
@@ -43,6 +53,8 @@ class DevDataSeeder implements CommandLineRunner {
         CompanyRepository companies,
         ContactRepository contacts,
         FieldTypeRepository fieldTypes,
+        RoleRepository roles,
+        UserRoleRepository userRoles,
         PasswordEncoder passwordEncoder
     ) {
         this.tenants = tenants;
@@ -50,6 +62,8 @@ class DevDataSeeder implements CommandLineRunner {
         this.companies = companies;
         this.contacts = contacts;
         this.fieldTypes = fieldTypes;
+        this.roles = roles;
+        this.userRoles = userRoles;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -60,6 +74,9 @@ class DevDataSeeder implements CommandLineRunner {
             fieldTypes.save(new FieldType("text"));
         }
 
+        Role adminRole = roles.findByName(ROLE_ADMIN).orElseGet(() -> roles.save(new Role(ROLE_ADMIN)));
+        roles.findByName(ROLE_OWNER).orElseGet(() -> roles.save(new Role(ROLE_OWNER)));
+
         if (tenants.existsByName(TENANT_NAME)) {
             log.info("dev seed already present (tenant '{}'); skipping", TENANT_NAME);
             return;
@@ -67,6 +84,9 @@ class DevDataSeeder implements CommandLineRunner {
 
         Tenant t = tenants.save(new Tenant(TENANT_NAME));
         users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD)));
+
+        User owner = users.save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD)));
+        userRoles.save(new UserRole(t.getId(), owner.getId(), adminRole.getId()));
 
         Company acme    = companies.save(new Company(t.getId(), "Acme Corp"));
         Company globex  = companies.save(new Company(t.getId(), "Globex"));
@@ -86,6 +106,7 @@ class DevDataSeeder implements CommandLineRunner {
         ));
 
         log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
+        log.info("seeded admin user {} / {} for tenant '{}'", OWNER_EMAIL, OWNER_PASSWORD, TENANT_NAME);
     }
 
     private static Contact contact(Long tenantId, Long companyId, String first, String last, String email) {

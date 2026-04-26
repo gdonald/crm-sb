@@ -3,8 +3,10 @@ package com.crm.dev;
 import com.crm.company.CompanyRepository;
 import com.crm.contact.ContactRepository;
 import com.crm.fieldtype.FieldTypeRepository;
+import com.crm.role.RoleRepository;
 import com.crm.tenant.TenantRepository;
 import com.crm.user.UserRepository;
+import com.crm.userrole.UserRoleRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +26,8 @@ class DevDataSeederTests {
     @Autowired CompanyRepository companies;
     @Autowired ContactRepository contacts;
     @Autowired FieldTypeRepository fieldTypes;
+    @Autowired RoleRepository roles;
+    @Autowired UserRoleRepository userRoles;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired JdbcTemplate jdbc;
     @Autowired DevDataSeeder seeder;
@@ -32,6 +36,7 @@ class DevDataSeederTests {
     void resetDatabase() {
         jdbc.execute("TRUNCATE TABLE tenants RESTART IDENTITY CASCADE");
         jdbc.execute("TRUNCATE TABLE field_types RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE TABLE roles RESTART IDENTITY CASCADE");
     }
 
     @Test
@@ -51,6 +56,26 @@ class DevDataSeederTests {
     }
 
     @Test
+    void seederSeedsAdminAndOwnerRoles() {
+        seeder.run();
+
+        assertThat(roles.findByName(DevDataSeeder.ROLE_ADMIN)).isPresent();
+        assertThat(roles.findByName(DevDataSeeder.ROLE_OWNER)).isPresent();
+    }
+
+    @Test
+    void seederAssignsAdminRoleToOwnerUser() {
+        seeder.run();
+
+        var owner = users.findByEmail(DevDataSeeder.OWNER_EMAIL).orElseThrow();
+        var adminRole = roles.findByName(DevDataSeeder.ROLE_ADMIN).orElseThrow();
+
+        assertThat(passwordEncoder.matches(DevDataSeeder.OWNER_PASSWORD, owner.getPasswordHash())).isTrue();
+        assertThat(userRoles.existsByTenantIdAndUserIdAndRoleId(
+            owner.getTenantId(), owner.getId(), adminRole.getId())).isTrue();
+    }
+
+    @Test
     void seederIsIdempotent() {
         seeder.run();
         seeder.run();
@@ -59,6 +84,8 @@ class DevDataSeederTests {
         assertThat(companies.count()).isEqualTo(4);
         assertThat(contacts.count()).isEqualTo(9);
         assertThat(fieldTypes.count()).isEqualTo(1);
+        assertThat(roles.count()).isEqualTo(2);
+        assertThat(userRoles.count()).isEqualTo(1);
     }
 
     @Test
