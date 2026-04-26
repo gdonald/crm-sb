@@ -22,6 +22,10 @@ echo "==> Backend tests (with JaCoCo coverage)"
 ( cd backend && ./mvnw --batch-mode --no-transfer-progress verify )
 
 echo
+echo "==> Frontend type-check + build"
+( cd frontend && npm run build )
+
+echo
 echo "==> Frontend tests (with V8 coverage)"
 ( cd frontend && npm run test:coverage )
 
