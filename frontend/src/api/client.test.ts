@@ -91,6 +91,15 @@ describe('api client', () => {
     expect(err.message).toBe('{"other":"teapot"}');
   });
 
+  it('falls back to statusText when reading the response body throws', async () => {
+    const broken = new Response(null, { status: 503, statusText: 'Service Unavailable' });
+    Object.defineProperty(broken, 'text', { value: () => Promise.reject(new Error('stream error')) });
+    fetchMock.mockResolvedValueOnce(broken);
+    const err = (await api('/api/v1/anything').catch((e) => e)) as ApiError;
+    expect(err.status).toBe(503);
+    expect(err.message).toBe('Service Unavailable');
+  });
+
   it('throws ApiError with the response text when body is not JSON', async () => {
     fetchMock.mockResolvedValueOnce(plainResponse(500, 'kaboom'));
     const err = (await api('/api/v1/anything').catch((e) => e)) as ApiError;

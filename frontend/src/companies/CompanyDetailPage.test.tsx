@@ -149,6 +149,24 @@ describe('CompanyDetailPage', () => {
     await waitFor(() => expect(screen.getByText('companies-list')).toBeInTheDocument());
   });
 
+  it('does NOT delete the contact when the row Delete confirm is cancelled', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => false));
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(200, company))
+      .mockResolvedValueOnce(pagedContacts([{ id: 9, firstName: 'Ada' }]));
+    renderWithProviders(
+      <Routes>
+        <Route path="/companies/:id" element={<CompanyDetailPage />} />
+      </Routes>,
+      '/companies/5',
+    );
+    await screen.findByRole('cell', { name: /ada/i });
+    const rowDelete = screen.getAllByRole('button', { name: /^delete$/i }).find((b) => b.classList.contains('btn-sm'))!;
+    fireEvent.click(rowDelete);
+    expect(fetchMock.mock.calls.some(([url, init]) =>
+      String(url).startsWith('/api/v1/contacts/9') && init?.method === 'DELETE')).toBe(false);
+  });
+
   it('deletes a contact via the row Delete button', async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse(200, company))
