@@ -28,10 +28,11 @@ describe('Admin', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
   });
 
-  it('renders the admin navbar with Tenants and CRM Admin brand', () => {
+  it('renders the admin navbar with Tenants, Users, and CRM Admin brand', () => {
     renderAdmin('/admin');
     const nav = screen.getByTestId('admin-navbar');
     expect(within(nav).getByRole('link', { name: /^Tenants$/ })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /^Users$/ })).toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: /^CRM Admin$/ })).toBeInTheDocument();
   });
 

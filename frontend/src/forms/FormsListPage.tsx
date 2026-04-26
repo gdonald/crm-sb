@@ -15,7 +15,7 @@ export default function FormsListPage() {
   return (
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 mb-0">Forms</h1>
+        <h1 className="h3 mb-0"><i className="bi bi-ui-checks me-2"></i>Forms</h1>
         <Link to="/forms/new" className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New form</Link>
       </div>
 

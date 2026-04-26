@@ -1,9 +1,18 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Container, Form } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useAuth } from './AuthContext';
 import { login } from './api';
 import { ApiError } from '../api/client';
+
+const schema = z.object({
+  email: z.email('Enter a valid email'),
+  password: z.string().min(1, 'Password is required'),
+});
+type LoginValues = z.infer<typeof schema>;
 
 export default function LoginPage() {
   const { setSession } = useAuth();
@@ -11,25 +20,22 @@ export default function LoginPage() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/companies';
 
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: '', password: '' },
+  });
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
+  async function onSubmit(values: LoginValues) {
+    setSubmitError(null);
     try {
-      const session = await login({ email, password });
+      const session = await login(values);
       setSession(session);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 401
+      setSubmitError(err instanceof ApiError && err.status === 401
         ? 'Invalid email or password.'
         : err instanceof Error ? err.message : 'Login failed');
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -37,31 +43,31 @@ export default function LoginPage() {
     <Container style={{ maxWidth: 480 }} className="mt-5">
       <Card>
         <Card.Body>
-          <h2 className="mb-3">Login</h2>
-          {error && <Alert variant="danger">{error}</Alert>}
-          <Form onSubmit={onSubmit}>
+          <h2 className="mb-3"><i className="bi bi-box-arrow-in-right me-2"></i>Login</h2>
+          {submitError && <Alert variant="danger">{submitError}</Alert>}
+          <Form onSubmit={handleSubmit(onSubmit)} noValidate>
             <Form.Group className="mb-3" controlId="login-email">
               <Form.Label>Email</Form.Label>
               <Form.Control
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
                 autoFocus
+                isInvalid={!!errors.email}
+                {...register('email')}
               />
+              <Form.Control.Feedback type="invalid">{errors.email?.message}</Form.Control.Feedback>
             </Form.Group>
             <Form.Group className="mb-3" controlId="login-password">
               <Form.Label>Password</Form.Label>
               <Form.Control
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
+                isInvalid={!!errors.password}
+                {...register('password')}
               />
+              <Form.Control.Feedback type="invalid">{errors.password?.message}</Form.Control.Feedback>
             </Form.Group>
-            <Button size="sm" type="submit" disabled={busy}>
+            <Button size="sm" type="submit" disabled={isSubmitting}>
               <i className="bi bi-box-arrow-in-right me-1"></i>
-              {busy ? 'Logging in…' : 'Login'}
+              {isSubmitting ? 'Logging in…' : 'Login'}
             </Button>
           </Form>
         </Card.Body>

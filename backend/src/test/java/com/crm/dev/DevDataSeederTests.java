@@ -50,6 +50,8 @@ class DevDataSeederTests {
             .isBetween(
                 (long) DevDataSeeder.COMPANY_COUNT * DevDataSeeder.MIN_CONTACTS_PER_COMPANY,
                 (long) DevDataSeeder.COMPANY_COUNT * DevDataSeeder.MAX_CONTACTS_PER_COMPANY);
+        // 2 demo users (DEMO + OWNER) + EXTRA_USER_COUNT
+        assertThat(users.count()).isEqualTo(2L + DevDataSeeder.EXTRA_USER_COUNT);
     }
 
     @Test

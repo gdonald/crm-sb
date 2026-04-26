@@ -13,22 +13,24 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 public class TenantService {
 
     private final TenantRepository repo;
+    private final TenantWithCountsRepository readRepo;
 
-    TenantService(TenantRepository repo) {
+    TenantService(TenantRepository repo, TenantWithCountsRepository readRepo) {
         this.repo = repo;
+        this.readRepo = readRepo;
     }
 
     @Transactional(readOnly = true)
     public Page<TenantResponse> list(String q, Pageable pageable) {
-        Page<Tenant> page = (q == null || q.isBlank())
-            ? repo.findAll(pageable)
-            : repo.findAllByNameContainingIgnoreCase(q.trim(), pageable);
+        Page<TenantWithCounts> page = (q == null || q.isBlank())
+            ? readRepo.findAll(pageable)
+            : readRepo.findAllByNameContainingIgnoreCase(q.trim(), pageable);
         return page.map(TenantResponse::from);
     }
 
     @Transactional(readOnly = true)
     public TenantResponse get(Long id) {
-        return TenantResponse.from(load(id));
+        return TenantResponse.from(loadWithCounts(id));
     }
 
     @Transactional
@@ -36,18 +38,20 @@ public class TenantService {
         if (repo.existsByName(req.name())) {
             throw new ResponseStatusException(CONFLICT, "tenant name already taken: " + req.name());
         }
-        Tenant t = repo.save(new Tenant(req.name()));
-        return TenantResponse.from(t);
+        Tenant saved = repo.saveAndFlush(new Tenant(req.name()));
+        return TenantResponse.from(loadWithCounts(saved.getId()));
     }
 
     @Transactional
     public TenantResponse update(Long id, TenantUpdateRequest req) {
-        Tenant t = load(id);
+        Tenant t = repo.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "tenant not found"));
         if (repo.existsByNameAndIdNot(req.name(), id)) {
             throw new ResponseStatusException(CONFLICT, "tenant name already taken: " + req.name());
         }
         t.setName(req.name());
-        return TenantResponse.from(repo.save(t));
+        repo.saveAndFlush(t);
+        return TenantResponse.from(loadWithCounts(id));
     }
 
     @Transactional
@@ -58,8 +62,8 @@ public class TenantService {
         repo.deleteById(id);
     }
 
-    private Tenant load(Long id) {
-        return repo.findById(id)
+    private TenantWithCounts loadWithCounts(Long id) {
+        return readRepo.findById(id)
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "tenant not found"));
     }
 }

@@ -48,6 +48,8 @@ class DevDataSeeder implements CommandLineRunner {
     static final int MIN_CONTACTS_PER_COMPANY = 3;
     static final int MAX_CONTACTS_PER_COMPANY = 7;
     static final int EXTRA_TENANT_COUNT = 50;
+    static final int EXTRA_USER_COUNT = 50;
+    static final String EXTRA_USER_PASSWORD = "changeme";
     static final long FAKER_SEED = 42L;
 
     private final TenantRepository tenants;
@@ -104,12 +106,23 @@ class DevDataSeeder implements CommandLineRunner {
 
         Set<String> seen = new HashSet<>();
         seen.add(TENANT_NAME);
-        int extraTenants = 0;
-        while (extraTenants < EXTRA_TENANT_COUNT) {
+        List<Tenant> extraTenantList = new ArrayList<>();
+        while (extraTenantList.size() < EXTRA_TENANT_COUNT) {
             String name = faker.company().name();
             if (seen.add(name)) {
-                tenants.save(new Tenant(name));
-                extraTenants++;
+                extraTenantList.add(tenants.save(new Tenant(name)));
+            }
+        }
+
+        Set<String> seenEmails = new HashSet<>(List.of(DEMO_EMAIL, OWNER_EMAIL));
+        int extraUsers = 0;
+        String passwordHash = passwordEncoder.encode(EXTRA_USER_PASSWORD);
+        while (extraUsers < EXTRA_USER_COUNT) {
+            Tenant tenant = extraTenantList.get(faker.number().numberBetween(0, extraTenantList.size()));
+            String email = faker.name().firstName().toLowerCase(Locale.ROOT) + "@example.test";
+            if (seenEmails.add(email)) {
+                users.save(new User(tenant.getId(), email, passwordHash));
+                extraUsers++;
             }
         }
 
@@ -132,7 +145,7 @@ class DevDataSeeder implements CommandLineRunner {
 
         log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
         log.info("seeded admin user {} / {} for tenant '{}'", OWNER_EMAIL, OWNER_PASSWORD, TENANT_NAME);
-        log.info("seeded {} extra tenants, {} companies with {} contacts (faker seed={})",
-            EXTRA_TENANT_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
+        log.info("seeded {} extra tenants, {} extra users, {} companies with {} contacts (faker seed={})",
+            EXTRA_TENANT_COUNT, EXTRA_USER_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
     }
 }

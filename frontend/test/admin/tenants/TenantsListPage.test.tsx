@@ -8,12 +8,15 @@ import { resetIntersectionObservers, triggerLastIntersection } from '../../test-
 const fetchMock = vi.fn();
 
 function pagedTenants(
-  content: { id: number; name: string }[],
+  content: { id: number; name: string; userCount?: number; contactCount?: number; companyCount?: number }[],
   opts: { number?: number; totalPages?: number; totalElements?: number } = {},
 ) {
   return jsonResponse(200, {
     content: content.map((t) => ({
       id: t.id, name: t.name,
+      userCount: t.userCount ?? 0,
+      contactCount: t.contactCount ?? 0,
+      companyCount: t.companyCount ?? 0,
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     })),
     page: {
@@ -149,6 +152,56 @@ describe('TenantsListPage', () => {
     expect(url).toContain('sort=name%2Casc');
     expect(screen.getByTestId('tenants-scroll-sentinel')).toBeInTheDocument();
     expect(screen.getByText(/scroll for more/i)).toBeInTheDocument();
+  });
+
+  it('renders the user/contact/company count cells from the API response', async () => {
+    fetchMock.mockResolvedValueOnce(pagedTenants([
+      { id: 1, name: 'Acme', userCount: 3, contactCount: 12, companyCount: 4 },
+    ]));
+    renderList();
+    await screen.findByText('Acme');
+    const row = screen.getByText('Acme').closest('tr')!;
+    expect(within(row).getByText('3')).toBeInTheDocument();
+    expect(within(row).getByText('12')).toBeInTheDocument();
+    expect(within(row).getByText('4')).toBeInTheDocument();
+  });
+
+  it('switches sort to the userCount column on header click and resets to asc', async () => {
+    fetchMock
+      .mockResolvedValueOnce(pagedTenants([{ id: 1, name: 'Acme', userCount: 3 }]))
+      .mockResolvedValueOnce(pagedTenants([{ id: 1, name: 'Acme', userCount: 3 }]));
+    renderList();
+    await screen.findByText('Acme');
+
+    fireEvent.click(screen.getByRole('button', { name: /^users/i }));
+
+    await waitFor(() => {
+      const last = String(fetchMock.mock.calls.at(-1)?.[0] ?? '');
+      expect(last).toContain('sort=userCount%2Casc');
+    });
+    await screen.findByText('Acme');
+    expect(screen.getByRole('columnheader', { name: /^users/i })).toHaveAttribute('aria-sort', 'ascending');
+    expect(screen.getByRole('columnheader', { name: /^name/i })).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('toggles userCount sort between asc and desc on repeated header clicks', async () => {
+    fetchMock
+      .mockResolvedValueOnce(pagedTenants([{ id: 1, name: 'Acme', userCount: 3 }]))
+      .mockResolvedValueOnce(pagedTenants([{ id: 1, name: 'Acme', userCount: 3 }]))
+      .mockResolvedValueOnce(pagedTenants([{ id: 1, name: 'Acme', userCount: 3 }]));
+    renderList();
+    await screen.findByText('Acme');
+
+    fireEvent.click(screen.getByRole('button', { name: /^users/i }));
+    await waitFor(() => {
+      expect(String(fetchMock.mock.calls.at(-1)?.[0] ?? '')).toContain('sort=userCount%2Casc');
+    });
+    await screen.findByText('Acme');
+
+    fireEvent.click(screen.getByRole('button', { name: /^users/i }));
+    await waitFor(() => {
+      expect(String(fetchMock.mock.calls.at(-1)?.[0] ?? '')).toContain('sort=userCount%2Cdesc');
+    });
   });
 
   it('toggles name sort between asc and desc when the column header is clicked', async () => {

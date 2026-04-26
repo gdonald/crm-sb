@@ -34,10 +34,10 @@ export default function CompanyDetailPage() {
 
   return (
     <Container className="mt-4">
-      <h1 className="h3 mb-3">{c.name}</h1>
+      <h1 className="h3 mb-3"><i className="bi bi-building me-2"></i>{c.name}</h1>
 
       <div className="d-flex justify-content-between align-items-center mb-2">
-        <h2 className="h5 mb-0">Contacts</h2>
+        <h2 className="h5 mb-0"><i className="bi bi-people me-2"></i>Contacts</h2>
         <Link to={`/companies/${c.id}/contacts/new`} className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>Add contact</Link>
       </div>
 

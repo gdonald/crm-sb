@@ -6,14 +6,20 @@ public record TenantResponse(
     Long id,
     String name,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    long userCount,
+    long contactCount,
+    long companyCount
 ) {
-    public static TenantResponse from(Tenant t) {
+    public static TenantResponse from(TenantWithCounts t) {
         return new TenantResponse(
             t.getId(),
             t.getName(),
             t.getCreatedAt(),
-            t.getUpdatedAt()
+            t.getUpdatedAt(),
+            t.getUserCount(),
+            t.getContactCount(),
+            t.getCompanyCount()
         );
     }
 }

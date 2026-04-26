@@ -29,7 +29,7 @@ export default function FormRecordDetailPage() {
 
   return (
     <Container className="mt-4">
-      <h1 className="h3 mb-3">{f.name} — submission #{r.id}</h1>
+      <h1 className="h3 mb-3"><i className="bi bi-file-earmark-text me-2"></i>{f.name} — submission #{r.id}</h1>
 
       <Card className="mb-4">
         <Card.Body>
@@ -40,7 +40,7 @@ export default function FormRecordDetailPage() {
         </Card.Body>
       </Card>
 
-      <h2 className="h5 mb-2">Field responses</h2>
+      <h2 className="h5 mb-2"><i className="bi bi-list-check me-2"></i>Field responses</h2>
       {r.values.length === 0 ? (
         <p className="text-muted">No field responses recorded.</p>
       ) : (

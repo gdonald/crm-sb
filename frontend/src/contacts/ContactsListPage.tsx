@@ -35,7 +35,7 @@ export default function ContactsListPage() {
 
   return (
     <Container className="mt-4">
-      <h1 className="h3 mb-3">Contacts</h1>
+      <h1 className="h3 mb-3"><i className="bi bi-people me-2"></i>Contacts</h1>
 
       <Form className="mb-3 d-flex gap-2 flex-wrap" onSubmit={(e) => { e.preventDefault(); setPage(0); setQ(pendingQ); }}>
         <Form.Control

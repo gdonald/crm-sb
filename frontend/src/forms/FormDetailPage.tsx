@@ -30,7 +30,7 @@ export default function FormDetailPage() {
   return (
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-start mb-3">
-        <h1 className="h3">{f.name}</h1>
+        <h1 className="h3"><i className="bi bi-ui-checks me-2"></i>{f.name}</h1>
         <Button
           size="sm"
           variant="danger"
@@ -52,7 +52,7 @@ export default function FormDetailPage() {
         </Card.Body>
       </Card>
 
-      <h2 className="h5 mb-2">Fields</h2>
+      <h2 className="h5 mb-2"><i className="bi bi-list-ul me-2"></i>Fields</h2>
       {f.fields.length === 0 ? (
         <p className="text-muted">No fields on this form.</p>
       ) : (

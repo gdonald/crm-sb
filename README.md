@@ -44,8 +44,8 @@ In production, Spring Boot serves both apps from `classpath:/static/`. A custom 
 
 ## Tech stack
 
-- **Backend**: Spring Boot 4.0.6, Java 25, Spring Security with OAuth2 Resource Server (JWT), Spring Data JPA / Hibernate 7, Flyway migrations, Postgres, [Datafaker](https://www.datafaker.net/) for `dev`-profile seed data, JaCoCo coverage.
-- **Frontend**: React 19, TypeScript 6, Vite 8 (multi-page mode), Bootstrap 5, Bootstrap Icons, [Poppins](https://fonts.google.com/specimen/Poppins) (self-hosted via `@fontsource/poppins`, no CDN), SCSS via `sass-embedded`, TanStack Query, React Router, Vitest + Testing Library, V8 coverage.
+- **Backend**: Spring Boot 4.0.6, Java 25, Spring Security with OAuth2 Resource Server (JWT), Spring Data JPA / Hibernate 7, Flyway migrations, Postgres, [Datafaker](https://www.datafaker.net/) for `dev`-profile seed data, [springdoc-openapi](https://springdoc.org/) for OpenAPI/Swagger UI, [Bucket4j](https://bucket4j.com/) for auth rate limiting, RFC 7807 `ProblemDetail` for error responses, JaCoCo coverage.
+- **Frontend**: React 19, TypeScript 6, Vite 8 (multi-page mode), Bootstrap 5, Bootstrap Icons, [Poppins](https://fonts.google.com/specimen/Poppins) (self-hosted via `@fontsource/poppins`, no CDN), SCSS via `sass-embedded`, TanStack Query, React Router, [react-hook-form](https://react-hook-form.com/) + [zod](https://zod.dev/) for forms + validation, ESLint (flat config) + `typescript-eslint`, Vitest + Testing Library + [MSW](https://mswjs.io/) for HTTP mocking, V8 coverage.
 
 ## Prerequisites
 
@@ -95,19 +95,73 @@ In production set `SPRING_PROFILES_ACTIVE=prod` (or anything other than `dev`) t
 Runs the full suite end-to-end with coverage:
 
 - Backend (Maven + JaCoCo) — uses a separate `crm_test` Postgres database, created on first run.
+- Frontend ESLint (flat config in [`frontend/eslint.config.js`](frontend/eslint.config.js)) — `@eslint/js` + `typescript-eslint` + `react-hooks` + `react-refresh`. Fails the build on any error.
 - Frontend type-check + Vite build (catches TS errors).
 - Frontend (Vitest + V8 coverage) — tests live in `frontend/test/`, mirroring the `src/` tree.
 
 The project targets **100% test coverage** on both sides (frontend stmts/branch/fn/lines; backend instr/branch). [`coverage-summary.sh`](coverage-summary.sh) prints a per-class summary after a test run.
 
+Frontend tests can mock HTTP at the network layer via [MSW](https://mswjs.io/). The shared server lives in [`frontend/test/msw/server.ts`](frontend/test/msw/server.ts) and is wired into [`frontend/test/test-setup.ts`](frontend/test/test-setup.ts) with `onUnhandledRequest: 'bypass'`, so MSW-style and the older `vi.stubGlobal('fetch', ...)` style coexist. See [`frontend/test/auth/LoginPage.test.tsx`](frontend/test/auth/LoginPage.test.tsx) for the recommended pattern (per-test `server.use(http.post(...))`).
+
 To run sides individually:
 
 ```bash
 cd backend && ./mvnw verify
+cd frontend && npm run lint        # ESLint only
 cd frontend && npm test            # one-shot
 cd frontend && npm run test:watch  # watch mode
 cd frontend && npm run test:coverage
 ```
+
+## API documentation
+
+springdoc-openapi auto-generates an OpenAPI 3 schema from the controllers + `jakarta.validation` annotations. With the backend running:
+
+| URL                                       | What                                       |
+| ----------------------------------------- | ------------------------------------------ |
+| `http://localhost:8080/swagger-ui.html`   | Interactive Swagger UI (try requests live) |
+| `http://localhost:8080/v3/api-docs`       | Raw OpenAPI 3 JSON (for client gen, etc.)  |
+
+Both paths are open in dev/test ([`SecurityConfig`](backend/src/main/java/com/crm/config/SecurityConfig.java)) so you can browse `swagger-ui.html` straight from a fresh dev server. To make authenticated calls from inside Swagger UI, click **Authorize** and paste a JWT — the Bearer scheme is registered globally on [`CrmApplication`](backend/src/main/java/com/crm/CrmApplication.java) via `@SecurityScheme`. Easiest way to grab a token in dev:
+
+```sh
+curl -s -X POST http://localhost:8080/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"gd@darkclear.net","password":"changeme"}' | jq -r .token
+```
+
+In production (`SPRING_PROFILES_ACTIVE=prod`) both paths are **disabled** automatically via the prod-profile section of [`application.yml`](backend/src/main/resources/application.yml) — no need to set anything by hand.
+
+## Operational behavior
+
+### Error responses (RFC 7807 `ProblemDetail`)
+
+All error responses follow [RFC 7807 Problem Details](https://datatracker.ietf.org/doc/html/rfc7807). Spring Boot produces the base shape automatically (enabled via `spring.mvc.problemdetails.enabled: true`); [`GlobalExceptionHandler`](backend/src/main/java/com/crm/config/GlobalExceptionHandler.java) adds two customizations:
+
+- **Validation failures** (`MethodArgumentNotValidException` from `@Valid`) include a per-field `errors` map alongside the standard `title`/`status`/`detail`:
+  ```json
+  {
+    "type": "about:blank",
+    "title": "Bad Request",
+    "status": 400,
+    "detail": "Validation failed",
+    "errors": { "email": "must be a well-formed email address", "password": "size must be between 8 and 255" }
+  }
+  ```
+- **Bad credentials** on `/api/v1/auth/login` return 401 with `detail: "Invalid credentials"` (instead of an empty body).
+
+### Auth rate limiting (Bucket4j)
+
+`POST /api/v1/auth/login` and `POST /api/v1/auth/signup` are rate-limited per client IP via an in-memory token bucket — see [`AuthRateLimitInterceptor`](backend/src/main/java/com/crm/config/AuthRateLimitInterceptor.java). When exceeded, the response is 429 with a `ProblemDetail` body. The client IP is taken from `X-Forwarded-For` (first hop) when present, otherwise `request.getRemoteAddr()` — make sure your reverse proxy sets `X-Forwarded-For` correctly in production.
+
+Defaults: 10 requests / 60 seconds per IP. Override via env vars:
+
+| Variable                            | Default | Effect                              |
+| ----------------------------------- | ------- | ----------------------------------- |
+| `CRM_RATELIMIT_AUTH_CAPACITY`       | `10`    | Tokens per bucket                   |
+| `CRM_RATELIMIT_AUTH_REFILLSECONDS`  | `60`    | How often the bucket fully refills  |
+
+> **Note**: state is per-instance — if you run multiple backend nodes, each enforces its own bucket. For a single Beanstalk/EC2 deployment this is fine; for horizontal scale, switch to a shared Bucket4j store (Redis, Hazelcast, etc.).
 
 ## Building for production
 
@@ -155,6 +209,8 @@ Backend configuration lives in [`backend/src/main/resources/application.yml`](ba
 | `DATABASE_PASSWORD`   | empty                                    |
 | `JWT_SECRET`          | dev-only fallback — **set in prod**      |
 | `JWT_TTL_SECONDS`     | `3600`                                   |
+| `CRM_RATELIMIT_AUTH_CAPACITY`      | `10`  — auth-endpoint tokens per IP                |
+| `CRM_RATELIMIT_AUTH_REFILLSECONDS` | `60`  — auth-endpoint bucket refill window         |
 | `SPRING_PROFILES_ACTIVE` | unset → `dev` (seeder runs)           |
 
 Frontend dev-server proxy + multi-entry build config + `/admin*` rewrite middleware live in [`frontend/vite.config.ts`](frontend/vite.config.ts).

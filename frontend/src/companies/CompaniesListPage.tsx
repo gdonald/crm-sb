@@ -24,7 +24,7 @@ export default function CompaniesListPage() {
   return (
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 mb-0">Companies</h1>
+        <h1 className="h3 mb-0"><i className="bi bi-buildings me-2"></i>Companies</h1>
         <Link to="/companies/new" className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New company</Link>
       </div>
 

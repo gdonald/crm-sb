@@ -1,7 +1,14 @@
 package com.crm.tenant;
 
 import com.crm.IntegrationTestBase;
+import com.crm.company.Company;
+import com.crm.company.CompanyRepository;
+import com.crm.contact.Contact;
+import com.crm.contact.ContactRepository;
+import com.crm.user.User;
+import com.crm.user.UserRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -20,6 +27,53 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class TenantCrudTests extends IntegrationTestBase {
+
+    @Autowired UserRepository users;
+    @Autowired CompanyRepository companies;
+    @Autowired ContactRepository contacts;
+
+    @Test
+    void responseIncludesUserContactCompanyCounts() throws Exception {
+        String token = signupAndGetToken();
+        long tenantId = json.readTree(
+            createTenant(token, "Counted").getResponse().getContentAsString()
+        ).get("id").asLong();
+
+        users.save(new User(tenantId, "u1-" + UUID.randomUUID() + "@x.test", "x"));
+        users.save(new User(tenantId, "u2-" + UUID.randomUUID() + "@x.test", "x"));
+        long companyId = companies.save(new Company(tenantId, "Co " + UUID.randomUUID())).getId();
+        companies.save(new Company(tenantId, "Co " + UUID.randomUUID()));
+        companies.save(new Company(tenantId, "Co " + UUID.randomUUID()));
+        contacts.save(new Contact(tenantId, companyId, "Ada"));
+        contacts.save(new Contact(tenantId, companyId, "Bea"));
+        contacts.save(new Contact(tenantId, companyId, "Cal"));
+        contacts.save(new Contact(tenantId, companyId, "Dot"));
+
+        mvc.perform(authed(get("/api/v1/tenants/" + tenantId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.userCount").value(2))
+            .andExpect(jsonPath("$.companyCount").value(3))
+            .andExpect(jsonPath("$.contactCount").value(4));
+    }
+
+    @Test
+    void listSupportsSortByUserCountDesc() throws Exception {
+        String token = signupAndGetToken();
+        long sparseId = json.readTree(createTenant(token, "Sparse").getResponse().getContentAsString())
+            .get("id").asLong();
+        long denseId = json.readTree(createTenant(token, "Dense").getResponse().getContentAsString())
+            .get("id").asLong();
+
+        users.save(new User(sparseId, "s1-" + UUID.randomUUID() + "@x.test", "x"));
+        users.save(new User(denseId, "d1-" + UUID.randomUUID() + "@x.test", "x"));
+        users.save(new User(denseId, "d2-" + UUID.randomUUID() + "@x.test", "x"));
+        users.save(new User(denseId, "d3-" + UUID.randomUUID() + "@x.test", "x"));
+
+        mvc.perform(authed(get("/api/v1/tenants").param("sort", "userCount,desc"), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].id").value(denseId))
+            .andExpect(jsonPath("$.content[0].userCount").value(3));
+    }
 
     @Test
     void createListGetUpdateDelete_roundTrip() throws Exception {

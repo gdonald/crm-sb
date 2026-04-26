@@ -28,10 +28,16 @@ describe('tenants API client', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/tenants?page=1&size=5&sort=name%2Casc&q=acme');
   });
 
-  it('listTenants honors a desc sort direction', async () => {
+  it('listTenants honors a desc sort direction on the name column', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } }));
-    await listTenants('', 0, 20, 'desc');
+    await listTenants('', 0, 20, 'name', 'desc');
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/tenants?page=0&size=20&sort=name%2Cdesc');
+  });
+
+  it('listTenants honors sorting by userCount', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } }));
+    await listTenants('', 0, 20, 'userCount', 'desc');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/tenants?page=0&size=20&sort=userCount%2Cdesc');
   });
 
   it('createTenant POSTs the input body', async () => {

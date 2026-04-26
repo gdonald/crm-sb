@@ -109,7 +109,26 @@ class AuthFlowTests extends IntegrationTestBase {
             """;
         mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(bad))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.title").value("Unauthorized"))
+            .andExpect(jsonPath("$.status").value(401))
+            .andExpect(jsonPath("$.detail").value("Invalid credentials"));
+    }
+
+    @Test
+    void signupValidationErrorReturnsProblemDetailWithFieldErrors() throws Exception {
+        String body = """
+            {"tenantName":"","email":"not-an-email","password":"short"}
+            """;
+        mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.title").value("Bad Request"))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.detail").value("Validation failed"))
+            .andExpect(jsonPath("$.errors.email").exists())
+            .andExpect(jsonPath("$.errors.tenantName").exists())
+            .andExpect(jsonPath("$.errors.password").exists());
     }
 
     @Test

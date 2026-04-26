@@ -5,3 +5,9 @@ spring:
     password: ${TEST_DATABASE_PASSWORD:}
   flyway:
     clean-disabled: false
+
+crm:
+  rate-limit:
+    auth:
+      capacity: 1000
+      refill-seconds: 60

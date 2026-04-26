@@ -2,8 +2,4 @@
 
 .admin-shell {
   @include shell-typography;
-
-  .table thead th {
-    font-weight: 600;
-  }
 }

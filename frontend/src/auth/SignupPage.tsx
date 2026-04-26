@@ -1,31 +1,37 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Container, Form } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useAuth } from './AuthContext';
 import { signup } from './api';
+
+const schema = z.object({
+  tenantName: z.string().min(1, 'Company is required'),
+  email: z.email('Enter a valid email'),
+  password: z.string().min(8, 'At least 8 characters'),
+});
+type SignupValues = z.infer<typeof schema>;
 
 export default function SignupPage() {
   const { setSession } = useAuth();
   const navigate = useNavigate();
 
-  const [tenantName, setTenantName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignupValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { tenantName: '', email: '', password: '' },
+  });
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setBusy(true);
+  async function onSubmit(values: SignupValues) {
+    setSubmitError(null);
     try {
-      const session = await signup({ tenantName, email, password });
+      const session = await signup(values);
       setSession(session);
       navigate('/companies', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Signup failed');
-    } finally {
-      setBusy(false);
+      setSubmitError(err instanceof Error ? err.message : 'Signup failed');
     }
   }
 
@@ -33,42 +39,41 @@ export default function SignupPage() {
     <Container style={{ maxWidth: 480 }} className="mt-5">
       <Card>
         <Card.Body>
-          <h2 className="mb-3">Sign Up</h2>
-          {error && <Alert variant="danger">{error}</Alert>}
-          <Form onSubmit={onSubmit}>
+          <h2 className="mb-3"><i className="bi bi-person-plus me-2"></i>Sign Up</h2>
+          {submitError && <Alert variant="danger">{submitError}</Alert>}
+          <Form onSubmit={handleSubmit(onSubmit)} noValidate>
             <Form.Group className="mb-3" controlId="signup-tenant">
               <Form.Label>Company</Form.Label>
               <Form.Control
-                value={tenantName}
-                onChange={(e) => setTenantName(e.target.value)}
                 placeholder="Acme Co"
-                required
                 autoFocus
+                isInvalid={!!errors.tenantName}
+                {...register('tenantName')}
               />
+              <Form.Control.Feedback type="invalid">{errors.tenantName?.message}</Form.Control.Feedback>
             </Form.Group>
             <Form.Group className="mb-3" controlId="signup-email">
               <Form.Label>Email</Form.Label>
               <Form.Control
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                isInvalid={!!errors.email}
+                {...register('email')}
               />
+              <Form.Control.Feedback type="invalid">{errors.email?.message}</Form.Control.Feedback>
             </Form.Group>
             <Form.Group className="mb-3" controlId="signup-password">
               <Form.Label>Password</Form.Label>
               <Form.Control
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={8}
-                required
+                isInvalid={!!errors.password}
+                {...register('password')}
               />
+              <Form.Control.Feedback type="invalid">{errors.password?.message}</Form.Control.Feedback>
               <Form.Text className="text-muted">At least 8 characters.</Form.Text>
             </Form.Group>
-            <Button size="sm" type="submit" disabled={busy}>
+            <Button size="sm" type="submit" disabled={isSubmitting}>
               <i className="bi bi-person-plus me-1"></i>
-              {busy ? 'Creating…' : 'Create Account'}
+              {isSubmitting ? 'Creating…' : 'Create Account'}
             </Button>
           </Form>
           <div className="mt-3 text-muted">

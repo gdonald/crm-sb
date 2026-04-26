@@ -6,6 +6,9 @@ export interface Tenant {
   name: string;
   createdAt: string;
   updatedAt: string;
+  userCount: number;
+  contactCount: number;
+  companyCount: number;
 }
 
 export interface TenantInput {
@@ -13,14 +16,16 @@ export interface TenantInput {
 }
 
 export type SortDir = 'asc' | 'desc';
+export type SortColumn = 'name' | 'userCount' | 'contactCount' | 'companyCount';
 
 export async function listTenants(
   q: string,
   page = 0,
   size = 20,
-  sort: SortDir = 'asc',
+  sortColumn: SortColumn = 'name',
+  sortDir: SortDir = 'asc',
 ): Promise<PagedModel<Tenant>> {
-  const params = new URLSearchParams({ page: String(page), size: String(size), sort: `name,${sort}` });
+  const params = new URLSearchParams({ page: String(page), size: String(size), sort: `${sortColumn},${sortDir}` });
   if (q.trim()) params.set('q', q.trim());
   return api<PagedModel<Tenant>>(`/api/v1/tenants?${params}`);
 }

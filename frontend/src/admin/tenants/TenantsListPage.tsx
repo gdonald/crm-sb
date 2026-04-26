@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Container, Form, InputGroup, Modal, Spinner, Table } from 'react-bootstrap';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { createTenant, deleteTenant, listTenants, updateTenant } from './api';
-import type { SortDir, Tenant } from './api';
+import type { SortColumn, SortDir, Tenant } from './api';
+
+const tenantSchema = z.object({
+  name: z.string().min(1, 'Name is required').max(255),
+});
+type TenantValues = z.infer<typeof tenantSchema>;
 
 const PAGE_SIZE = 20;
 
@@ -15,9 +23,19 @@ type ModalState =
 export default function TenantsListPage() {
   const [pendingQ, setPendingQ] = useState('');
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState<SortDir>('asc');
+  const [sortColumn, setSortColumn] = useState<SortColumn>('name');
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
   const [modal, setModal] = useState<ModalState>({ kind: 'closed' });
   const sentinelRef = useRef<HTMLTableRowElement | null>(null);
+
+  function toggleSort(column: SortColumn) {
+    if (column === sortColumn) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortColumn(column);
+      setSortDir('asc');
+    }
+  }
 
   useEffect(() => {
     const trimmed = pendingQ.trim();
@@ -27,9 +45,9 @@ export default function TenantsListPage() {
   }, [pendingQ]);
 
   const query = useInfiniteQuery({
-    queryKey: ['tenants', { q, sort }],
+    queryKey: ['tenants', { q, sortColumn, sortDir }],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => listTenants(q, pageParam, PAGE_SIZE, sort),
+    queryFn: ({ pageParam }) => listTenants(q, pageParam, PAGE_SIZE, sortColumn, sortDir),
     getNextPageParam: (last) =>
       last.page.number + 1 < last.page.totalPages ? last.page.number + 1 : undefined,
   });
@@ -83,26 +101,23 @@ export default function TenantsListPage() {
         <Table hover responsive>
           <thead>
             <tr>
-              <th aria-sort={sort === 'asc' ? 'ascending' : 'descending'}>
-                <button
-                  type="button"
-                  className="btn btn-link p-0 text-reset text-decoration-none fw-bold"
-                  onClick={() => setSort((s) => (s === 'asc' ? 'desc' : 'asc'))}
-                >
-                  Name
-                  <i className={`bi ms-1 ${sort === 'asc' ? 'bi-caret-up-fill' : 'bi-caret-down-fill'}`}></i>
-                </button>
-              </th>
+              <SortHeader column="name" label="Name" sortColumn={sortColumn} sortDir={sortDir} onClick={toggleSort} />
+              <SortHeader column="userCount" label="Users" sortColumn={sortColumn} sortDir={sortDir} onClick={toggleSort} />
+              <SortHeader column="contactCount" label="Contacts" sortColumn={sortColumn} sortDir={sortDir} onClick={toggleSort} />
+              <SortHeader column="companyCount" label="Companies" sortColumn={sortColumn} sortDir={sortDir} onClick={toggleSort} />
               <th className="text-end" style={{ width: 1 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {tenants.length === 0 && (
-              <tr><td colSpan={2} className="text-center text-muted">No tenants yet.</td></tr>
+              <tr><td colSpan={5} className="text-center text-muted">No tenants yet.</td></tr>
             )}
             {tenants.map((t) => (
               <tr key={t.id}>
                 <td>{t.name}</td>
+                <td>{t.userCount}</td>
+                <td>{t.contactCount}</td>
+                <td>{t.companyCount}</td>
                 <td className="text-end text-nowrap">
                   <Button
                     size="sm"
@@ -120,7 +135,7 @@ export default function TenantsListPage() {
             ))}
             {query.hasNextPage && (
               <tr ref={sentinelRef} data-testid="tenants-scroll-sentinel">
-                <td colSpan={2} className="text-center text-muted py-3">
+                <td colSpan={5} className="text-center text-muted py-3">
                   {query.isFetchingNextPage
                     ? <Spinner animation="border" size="sm" />
                     : 'Scroll for more…'}
@@ -144,6 +159,30 @@ export default function TenantsListPage() {
   );
 }
 
+interface SortHeaderProps {
+  column: SortColumn;
+  label: string;
+  sortColumn: SortColumn;
+  sortDir: SortDir;
+  onClick: (column: SortColumn) => void;
+}
+
+function SortHeader({ column, label, sortColumn, sortDir, onClick }: SortHeaderProps) {
+  const active = sortColumn === column;
+  return (
+    <th aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        className="btn btn-link p-0 text-reset text-decoration-none fw-bold"
+        onClick={() => onClick(column)}
+      >
+        {label}
+        {active && <i className={`bi ms-1 ${sortDir === 'asc' ? 'bi-caret-up-fill' : 'bi-caret-down-fill'}`}></i>}
+      </button>
+    </th>
+  );
+}
+
 interface FormModalProps {
   onClose: () => void;
 }
@@ -155,14 +194,13 @@ type TenantFormModalProps =
 function TenantFormModal(props: TenantFormModalProps) {
   const { mode, onClose } = props;
   const qc = useQueryClient();
-  const [name, setName] = useState(mode === 'edit' ? props.tenant.name : '');
-
-  useEffect(() => {
-    if (mode === 'edit') setName(props.tenant.name);
-  }, [mode, props.tenant?.name]);
+  const { register, handleSubmit, formState: { errors } } = useForm<TenantValues>({
+    resolver: zodResolver(tenantSchema),
+    defaultValues: { name: mode === 'edit' ? props.tenant.name : '' },
+  });
 
   const mutation = useMutation({
-    mutationFn: (input: { name: string }) =>
+    mutationFn: (input: TenantValues) =>
       mode === 'edit' ? updateTenant(props.tenant.id, input) : createTenant(input),
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['tenants'] });
@@ -171,14 +209,9 @@ function TenantFormModal(props: TenantFormModalProps) {
     },
   });
 
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    mutation.mutate({ name });
-  }
-
   return (
     <Modal show onHide={onClose} centered>
-      <Form onSubmit={onSubmit}>
+      <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
         <Modal.Header closeButton>
           <Modal.Title>
             <i className={`bi ${mode === 'edit' ? 'bi-pencil-square' : 'bi-plus-lg'} me-2`}></i>
@@ -191,10 +224,10 @@ function TenantFormModal(props: TenantFormModalProps) {
             <Form.Label>Name</Form.Label>
             <Form.Control
               autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required maxLength={255}
+              isInvalid={!!errors.name}
+              {...register('name')}
             />
+            <Form.Control.Feedback type="invalid">{errors.name?.message}</Form.Control.Feedback>
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>

@@ -2,6 +2,7 @@ package com.crm.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -11,6 +12,18 @@ import java.io.IOException;
 
 @Configuration
 class WebMvcConfig implements WebMvcConfigurer {
+
+    private final AuthRateLimitInterceptor authRateLimit;
+
+    WebMvcConfig(AuthRateLimitInterceptor authRateLimit) {
+        this.authRateLimit = authRateLimit;
+    }
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(authRateLimit)
+            .addPathPatterns("/api/v1/auth/login", "/api/v1/auth/signup");
+    }
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {

@@ -27,7 +27,7 @@ export default function FormRecordsListPage() {
   return (
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h3 mb-0">{f.name} — submissions</h1>
+        <h1 className="h3 mb-0"><i className="bi bi-inbox me-2"></i>{f.name} — submissions</h1>
         <Link to={`/forms/${formId}/submit`} className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New submission</Link>
       </div>
 

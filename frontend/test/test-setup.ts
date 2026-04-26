@@ -1,8 +1,32 @@
 import '@testing-library/jest-dom';
+import { server } from './msw/server';
 
-// Node 25 ships an experimental native localStorage that's missing methods
-// when `--localstorage-file` isn't provided. Replace it with a Map-backed
-// shim so tests get a real Storage-like API.
+beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+// jsdom returns "" for transition/animation duration, which dom-helpers
+// (used by react-bootstrap transitions) parses to NaN and passes to setTimeout.
+// Default empty values to "0s" so timers get a real number.
+const transitionTimingProp = /^(transition|animation)(Duration|Delay)$/;
+const transitionTimingCss = /^(transition|animation)-(duration|delay)$/;
+const originalGetComputedStyle = window.getComputedStyle.bind(window);
+window.getComputedStyle = ((...args: Parameters<typeof originalGetComputedStyle>) => {
+  const style = originalGetComputedStyle(...args);
+  return new Proxy(style, {
+    get(target, prop, receiver) {
+      if (prop === 'getPropertyValue') {
+        return (name: string) => target.getPropertyValue(name) || (transitionTimingCss.test(name) ? '0s' : '');
+      }
+      const value = Reflect.get(target, prop, receiver);
+      if (typeof prop === 'string' && transitionTimingProp.test(prop) && !value) {
+        return '0s';
+      }
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}) as typeof window.getComputedStyle;
+
 class MemoryStorage {
   private store = new Map<string, string>();
   get length(): number { return this.store.size; }

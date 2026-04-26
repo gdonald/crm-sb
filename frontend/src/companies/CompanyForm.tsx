@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Alert, Button, Card, Container, Form, Spinner } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { createCompany, getCompany, updateCompany } from './api';
+
+const schema = z.object({
+  name: z.string().min(1, 'Name is required').max(255),
+});
+type CompanyValues = z.infer<typeof schema>;
 
 export default function CompanyForm() {
   const { id } = useParams<{ id: string }>();
@@ -11,22 +19,25 @@ export default function CompanyForm() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const [form, setForm] = useState({ name: '' });
-
   const detailQuery = useQuery({
     queryKey: ['company', editId],
     queryFn: () => getCompany(editId!),
     enabled: editing,
   });
 
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<CompanyValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: '' },
+  });
+
   useEffect(() => {
     if (detailQuery.data) {
-      setForm({ name: detailQuery.data.name });
+      reset({ name: detailQuery.data.name });
     }
-  }, [detailQuery.data]);
+  }, [detailQuery.data, reset]);
 
   const mutation = useMutation({
-    mutationFn: (input: typeof form) =>
+    mutationFn: (input: CompanyValues) =>
       editing ? updateCompany(editId!, input) : createCompany(input),
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['companies'] });
@@ -34,11 +45,6 @@ export default function CompanyForm() {
       navigate(`/companies/${saved.id}`);
     },
   });
-
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    mutation.mutate(form);
-  }
 
   if (editing && detailQuery.isLoading) return <Container className="mt-4"><Spinner animation="border" /></Container>;
   if (editing && detailQuery.isError) {
@@ -49,16 +55,16 @@ export default function CompanyForm() {
     <Container style={{ maxWidth: 720 }} className="mt-4">
       <Card>
         <Card.Body>
-          <h2 className="mb-3">{editing ? 'Edit company' : 'New company'}</h2>
+          <h2 className="mb-3"><i className={`bi ${editing ? 'bi-pencil-square' : 'bi-building-add'} me-2`}></i>{editing ? 'Edit company' : 'New company'}</h2>
           {mutation.isError && <Alert variant="danger">{(mutation.error as Error).message}</Alert>}
-          <Form onSubmit={onSubmit}>
+          <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <Form.Group className="mb-3" controlId="company-name">
               <Form.Label>Name</Form.Label>
               <Form.Control
-                value={form.name}
-                onChange={(e) => setForm({ name: e.target.value })}
-                required maxLength={255}
+                isInvalid={!!errors.name}
+                {...register('name')}
               />
+              <Form.Control.Feedback type="invalid">{errors.name?.message}</Form.Control.Feedback>
             </Form.Group>
             <div className="d-flex gap-2">
               <Button size="sm" type="submit" disabled={mutation.isPending}>

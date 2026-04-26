@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Container, Form, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { getForm, submitForm } from './api';
+
+type FieldValues = Record<string, string>;
 
 export default function FormSubmitPage() {
   const { id } = useParams<{ id: string }>();
@@ -13,21 +16,22 @@ export default function FormSubmitPage() {
     queryFn: () => getForm(formId),
   });
 
-  const [values, setValues] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const { register, handleSubmit, reset } = useForm<FieldValues>({ defaultValues: {} });
+
+  useEffect(() => {
+    if (formQuery.data) {
+      reset(Object.fromEntries(formQuery.data.fields.map((f) => [String(f.id), ''])));
+    }
+  }, [formQuery.data, reset]);
 
   const mutation = useMutation({
-    mutationFn: () => submitForm(formId, formQuery.data!.fields.map((f) => ({
+    mutationFn: (values: FieldValues) => submitForm(formId, formQuery.data!.fields.map((f) => ({
       formFieldId: f.id,
-      value: values[f.id] ?? '',
+      value: values[String(f.id)],
     }))),
     onSuccess: () => setSubmitted(true),
   });
-
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    mutation.mutate();
-  }
 
   if (formQuery.isError) {
     return <Container className="mt-4"><Alert variant="danger">{(formQuery.error as Error).message}</Alert></Container>;
@@ -42,7 +46,7 @@ export default function FormSubmitPage() {
     <Container style={{ maxWidth: 720 }} className="mt-4">
       <Card>
         <Card.Body>
-          <h2 className="mb-3">{f.name}</h2>
+          <h2 className="mb-3"><i className="bi bi-pencil-square me-2"></i>{f.name}</h2>
 
           {submitted && (
             <Alert variant="success">
@@ -59,15 +63,14 @@ export default function FormSubmitPage() {
           )}
 
           {!submitted && (
-            <Form onSubmit={onSubmit}>
+            <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
               {f.fields.map((field) => (
                 <Form.Group key={field.id} className="mb-3" controlId={`submit-field-${field.id}`}>
                   <Form.Label>{field.label}</Form.Label>
                   <Form.Control
-                    value={values[field.id] ?? ''}
                     placeholder={field.placeholder || undefined}
-                    onChange={(e) => setValues((v) => ({ ...v, [field.id]: e.target.value }))}
                     maxLength={255}
+                    {...register(String(field.id))}
                   />
                   {field.help && <Form.Text className="text-muted">{field.help}</Form.Text>}
                 </Form.Group>

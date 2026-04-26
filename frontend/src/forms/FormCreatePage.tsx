@@ -1,65 +1,56 @@
-import { useState } from 'react';
 import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useFieldArray, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { createForm, listFieldTypes } from './api';
 import type { FieldInput } from './api';
 
-interface FieldRow {
-  fieldTypeId: number | '';
-  name: string;
-  label: string;
-  placeholder: string;
-  help: string;
-}
+const fieldRow = z.object({
+  fieldTypeId: z.coerce.number().int().positive('Pick a type'),
+  name: z.string().min(1, 'Name is required').max(255),
+  label: z.string().min(1, 'Label is required').max(255),
+  placeholder: z.string().max(255),
+  help: z.string(),
+});
 
-function emptyRow(defaultTypeId: number | ''): FieldRow {
-  return { fieldTypeId: defaultTypeId, name: '', label: '', placeholder: '', help: '' };
-}
+const schema = z.object({
+  name: z.string().min(1, 'Name is required').max(255),
+  fields: z.array(fieldRow),
+});
+type FormInput = z.input<typeof schema>;
+type FormValues = z.output<typeof schema>;
 
 export default function FormCreatePage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
   const fieldTypesQuery = useQuery({ queryKey: ['field-types'], queryFn: listFieldTypes });
-  const defaultTypeId = fieldTypesQuery.data?.[0]?.id ?? '';
+  const defaultTypeId = fieldTypesQuery.data?.[0]?.id ?? 0;
 
-  const [name, setName] = useState('');
-  const [fields, setFields] = useState<FieldRow[]>([]);
-
-  function updateField(index: number, patch: Partial<FieldRow>) {
-    setFields((prev) => prev.map((f, i) => (i === index ? { ...f, ...patch } : f)));
-  }
-
-  function removeField(index: number) {
-    setFields((prev) => prev.filter((_, i) => i !== index));
-  }
-
-  function addField() {
-    setFields((prev) => [...prev, emptyRow(defaultTypeId)]);
-  }
+  const { register, handleSubmit, control, formState: { errors } } = useForm<FormInput, unknown, FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: '', fields: [] },
+  });
+  const { fields, append, remove } = useFieldArray({ control, name: 'fields' });
 
   const mutation = useMutation({
-    mutationFn: () => {
-      const fieldInputs: FieldInput[] = fields.map((f) => ({
-        fieldTypeId: Number(f.fieldTypeId),
+    mutationFn: (values: FormValues) => {
+      const fieldInputs: FieldInput[] = values.fields.map((f) => ({
+        fieldTypeId: f.fieldTypeId,
         name: f.name,
         label: f.label,
         placeholder: f.placeholder || undefined,
         help: f.help || undefined,
       }));
-      return createForm({ name, fields: fieldInputs });
+      return createForm({ name: values.name, fields: fieldInputs });
     },
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['forms'] });
       navigate(`/forms/${saved.id}`);
     },
   });
-
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    mutation.mutate();
-  }
 
   if (fieldTypesQuery.isLoading) return <Container className="mt-4"><Spinner animation="border" /></Container>;
   if (fieldTypesQuery.isError) {
@@ -70,91 +61,99 @@ export default function FormCreatePage() {
     <Container style={{ maxWidth: 720 }} className="mt-4">
       <Card>
         <Card.Body>
-          <h2 className="mb-3">New form</h2>
+          <h2 className="mb-3"><i className="bi bi-plus-square me-2"></i>New form</h2>
           {mutation.isError && <Alert variant="danger">{(mutation.error as Error).message}</Alert>}
-          <Form onSubmit={onSubmit}>
+          <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <Form.Group className="mb-3" controlId="form-name">
               <Form.Label>Name</Form.Label>
               <Form.Control
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required maxLength={255}
+                isInvalid={!!errors.name}
+                {...register('name')}
               />
+              <Form.Control.Feedback type="invalid">{errors.name?.message}</Form.Control.Feedback>
             </Form.Group>
 
-            <h5 className="mt-4 mb-2">Fields</h5>
+            <h5 className="mt-4 mb-2"><i className="bi bi-list-ul me-2"></i>Fields</h5>
             {fields.length === 0 && (
               <p className="text-muted">No fields yet.</p>
             )}
 
-            {fields.map((field, i) => (
-              <Card key={i} className="mb-3">
-                <Card.Body>
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <strong>Field {i + 1}</strong>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => removeField(i)}
-                      aria-label={`Remove field ${i + 1}`}
-                    ><i className="bi bi-trash me-1"></i>Remove</Button>
-                  </div>
-                  <Row>
-                    <Col md={6}>
-                      <Form.Group className="mb-2" controlId={`field-${i}-type`}>
-                        <Form.Label>Type</Form.Label>
-                        <Form.Select
-                          value={field.fieldTypeId}
-                          onChange={(e) => updateField(i, { fieldTypeId: Number(e.target.value) })}
-                          required
-                        >
-                          {fieldTypesQuery.data!.map((t) => (
-                            <option key={t.id} value={t.id}>{t.name}</option>
-                          ))}
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group className="mb-2" controlId={`field-${i}-name`}>
-                        <Form.Label>Name</Form.Label>
-                        <Form.Control
-                          value={field.name}
-                          onChange={(e) => updateField(i, { name: e.target.value })}
-                          required maxLength={255}
-                        />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                  <Form.Group className="mb-2" controlId={`field-${i}-label`}>
-                    <Form.Label>Label</Form.Label>
-                    <Form.Control
-                      value={field.label}
-                      onChange={(e) => updateField(i, { label: e.target.value })}
-                      required maxLength={255}
-                    />
-                  </Form.Group>
-                  <Form.Group className="mb-2" controlId={`field-${i}-placeholder`}>
-                    <Form.Label>Placeholder</Form.Label>
-                    <Form.Control
-                      value={field.placeholder}
-                      onChange={(e) => updateField(i, { placeholder: e.target.value })}
-                      maxLength={255}
-                    />
-                  </Form.Group>
-                  <Form.Group controlId={`field-${i}-help`}>
-                    <Form.Label>Help text</Form.Label>
-                    <Form.Control
-                      as="textarea"
-                      rows={2}
-                      value={field.help}
-                      onChange={(e) => updateField(i, { help: e.target.value })}
-                    />
-                  </Form.Group>
-                </Card.Body>
-              </Card>
-            ))}
+            {fields.map((field, i) => {
+              const rowErrors = errors.fields?.[i];
+              return (
+                <Card key={field.id} className="mb-3">
+                  <Card.Body>
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <strong>Field {i + 1}</strong>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => remove(i)}
+                        aria-label={`Remove field ${i + 1}`}
+                      ><i className="bi bi-trash me-1"></i>Remove</Button>
+                    </div>
+                    <Row>
+                      <Col md={6}>
+                        <Form.Group className="mb-2" controlId={`field-${i}-type`}>
+                          <Form.Label>Type</Form.Label>
+                          <Form.Select
+                            isInvalid={!!rowErrors?.fieldTypeId}
+                            {...register(`fields.${i}.fieldTypeId`)}
+                          >
+                            {fieldTypesQuery.data!.map((t) => (
+                              <option key={t.id} value={t.id}>{t.name}</option>
+                            ))}
+                          </Form.Select>
+                        </Form.Group>
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group className="mb-2" controlId={`field-${i}-name`}>
+                          <Form.Label>Name</Form.Label>
+                          <Form.Control
+                            isInvalid={!!rowErrors?.name}
+                            {...register(`fields.${i}.name`)}
+                          />
+                          <Form.Control.Feedback type="invalid">{rowErrors?.name?.message}</Form.Control.Feedback>
+                        </Form.Group>
+                      </Col>
+                    </Row>
+                    <Form.Group className="mb-2" controlId={`field-${i}-label`}>
+                      <Form.Label>Label</Form.Label>
+                      <Form.Control
+                        isInvalid={!!rowErrors?.label}
+                        {...register(`fields.${i}.label`)}
+                      />
+                      <Form.Control.Feedback type="invalid">{rowErrors?.label?.message}</Form.Control.Feedback>
+                    </Form.Group>
+                    <Form.Group className="mb-2" controlId={`field-${i}-placeholder`}>
+                      <Form.Label>Placeholder</Form.Label>
+                      <Form.Control
+                        {...register(`fields.${i}.placeholder`)}
+                      />
+                    </Form.Group>
+                    <Form.Group controlId={`field-${i}-help`}>
+                      <Form.Label>Help text</Form.Label>
+                      <Form.Control
+                        as="textarea"
+                        rows={2}
+                        {...register(`fields.${i}.help`)}
+                      />
+                    </Form.Group>
+                  </Card.Body>
+                </Card>
+              );
+            })}
 
-            <Button size="sm" variant="secondary" type="button" className="mb-3" onClick={addField}>
+            <Button
+              size="sm"
+              variant="secondary"
+              type="button"
+              className="mb-3"
+              onClick={() => append({
+                fieldTypeId: defaultTypeId,
+                name: '', label: '', placeholder: '', help: '',
+              })}
+            >
               <i className="bi bi-plus-lg me-1"></i>Add field
             </Button>
 

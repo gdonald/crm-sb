@@ -3,11 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../src/auth/AuthContext';
 import LoginPage from '../../src/auth/LoginPage';
-
-const fetchMock = vi.fn();
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-}
+import { http, HttpResponse, server } from '../msw/server';
 
 function renderLogin(initialPath = '/login') {
   return render(
@@ -26,9 +22,7 @@ function renderLogin(initialPath = '/login') {
 describe('LoginPage', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal('location', { ...window.location, pathname: '/login', href: '' });
-    fetchMock.mockReset();
+    vi.stubGlobal('location', { ...window.location, pathname: '/login', href: window.location.href });
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -41,10 +35,10 @@ describe('LoginPage', () => {
   });
 
   it('signs in successfully and navigates to /companies', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(200, {
+    server.use(http.post('/api/v1/auth/login', () => HttpResponse.json({
       token: 't', expiresAt: new Date(Date.now() + 60_000).toISOString(),
       userId: 1, tenantId: 1, email: 'fred@aol.com', roles: [],
-    }));
+    })));
     renderLogin();
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'fred@aol.com' } });
@@ -56,7 +50,8 @@ describe('LoginPage', () => {
   });
 
   it('shows the friendly error on 401', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(401, { message: 'bad' }));
+    server.use(http.post('/api/v1/auth/login', () =>
+      HttpResponse.json({ message: 'bad' }, { status: 401 })));
     renderLogin();
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'x@y.test' } });
@@ -67,7 +62,7 @@ describe('LoginPage', () => {
   });
 
   it('shows the generic fallback when login throws a non-Error value', async () => {
-    fetchMock.mockImplementationOnce(() => Promise.reject('weird string'));
+    vi.stubGlobal('fetch', vi.fn().mockImplementationOnce(() => Promise.reject('weird string')));
     renderLogin();
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'x@y.test' } });
@@ -78,7 +73,8 @@ describe('LoginPage', () => {
   });
 
   it('shows the raw error message on a non-401 failure', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(500, { message: 'server boom' }));
+    server.use(http.post('/api/v1/auth/login', () =>
+      HttpResponse.json({ message: 'server boom' }, { status: 500 })));
     renderLogin();
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'x@y.test' } });
