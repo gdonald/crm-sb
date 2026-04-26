@@ -97,7 +97,7 @@ export default function FormCreatePage() {
                       size="sm"
                       onClick={() => removeField(i)}
                       aria-label={`Remove field ${i + 1}`}
-                    >Remove</Button>
+                    ><i className="bi bi-trash me-1"></i>Remove</Button>
                   </div>
                   <Row>
                     <Col md={6}>
@@ -154,15 +154,16 @@ export default function FormCreatePage() {
               </Card>
             ))}
 
-            <Button variant="secondary" type="button" className="mb-3" onClick={addField}>
-              + Add field
+            <Button size="sm" variant="secondary" type="button" className="mb-3" onClick={addField}>
+              <i className="bi bi-plus-lg me-1"></i>Add field
             </Button>
 
             <div className="d-flex gap-2">
-              <Button type="submit" disabled={mutation.isPending}>
+              <Button size="sm" type="submit" disabled={mutation.isPending}>
+                <i className="bi bi-check-lg me-1"></i>
                 {mutation.isPending ? 'Saving…' : 'Save'}
               </Button>
-              <Link to="/forms" className="btn btn-secondary">Cancel</Link>
+              <Link to="/forms" className="btn btn-sm btn-secondary"><i className="bi bi-x-lg me-1"></i>Cancel</Link>
             </div>
           </Form>
         </Card.Body>

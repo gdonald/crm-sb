@@ -74,10 +74,11 @@ export default function FormSubmitPage() {
               ))}
 
               <div className="d-flex gap-2">
-                <Button type="submit" disabled={mutation.isPending || f.fields.length === 0}>
+                <Button size="sm" type="submit" disabled={mutation.isPending || f.fields.length === 0}>
+                  <i className="bi bi-send me-1"></i>
                   {mutation.isPending ? 'Submitting…' : 'Submit'}
                 </Button>
-                <Link to="/forms" className="btn btn-secondary">Cancel</Link>
+                <Link to="/forms" className="btn btn-sm btn-secondary"><i className="bi bi-x-lg me-1"></i>Cancel</Link>
               </div>
             </Form>
           )}

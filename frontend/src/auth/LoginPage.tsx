@@ -37,7 +37,7 @@ export default function LoginPage() {
     <Container style={{ maxWidth: 480 }} className="mt-5">
       <Card>
         <Card.Body>
-          <h2 className="mb-3">Sign in</h2>
+          <h2 className="mb-3">Login</h2>
           {error && <Alert variant="danger">{error}</Alert>}
           <Form onSubmit={onSubmit}>
             <Form.Group className="mb-3" controlId="login-email">
@@ -59,7 +59,10 @@ export default function LoginPage() {
                 required
               />
             </Form.Group>
-            <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+            <Button size="sm" type="submit" disabled={busy}>
+              <i className="bi bi-box-arrow-in-right me-1"></i>
+              {busy ? 'Logging in…' : 'Login'}
+            </Button>
           </Form>
         </Card.Body>
       </Card>

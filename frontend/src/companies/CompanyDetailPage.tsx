@@ -1,13 +1,12 @@
 import { Alert, Button, Container, Spinner, Table } from 'react-bootstrap';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteCompany, getCompany } from './api';
+import { getCompany } from './api';
 import { listContactsForCompany, deleteContact } from '../contacts/api';
 
 export default function CompanyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const companyId = Number(id);
-  const navigate = useNavigate();
   const qc = useQueryClient();
 
   const company = useQuery({
@@ -18,14 +17,6 @@ export default function CompanyDetailPage() {
   const contacts = useQuery({
     queryKey: ['company-contacts', companyId],
     queryFn: () => listContactsForCompany(companyId),
-  });
-
-  const removeCompany = useMutation({
-    mutationFn: () => deleteCompany(companyId),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['companies'] });
-      navigate('/companies');
-    },
   });
 
   const removeContact = useMutation({
@@ -43,25 +34,11 @@ export default function CompanyDetailPage() {
 
   return (
     <Container className="mt-4">
-      <div className="d-flex justify-content-between align-items-start mb-3">
-        <h1 className="h3">{c.name}</h1>
-        <div className="d-flex gap-2">
-          <Link to={`/companies/${c.id}/edit`} className="btn btn-primary">Edit</Link>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (confirm(`Delete ${c.name}? This will also delete all of its contacts.`)) removeCompany.mutate();
-            }}
-            disabled={removeCompany.isPending}
-          >
-            {removeCompany.isPending ? 'Deleting…' : 'Delete'}
-          </Button>
-        </div>
-      </div>
+      <h1 className="h3 mb-3">{c.name}</h1>
 
       <div className="d-flex justify-content-between align-items-center mb-2">
         <h2 className="h5 mb-0">Contacts</h2>
-        <Link to={`/companies/${c.id}/contacts/new`} className="btn btn-sm btn-primary">+ Add contact</Link>
+        <Link to={`/companies/${c.id}/contacts/new`} className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>Add contact</Link>
       </div>
 
       {contacts.isLoading && <Spinner animation="border" size="sm" />}
@@ -84,14 +61,14 @@ export default function CompanyDetailPage() {
                 <td>{ct.firstName} {ct.lastName}</td>
                 <td>{ct.email || '—'}</td>
                 <td className="text-end">
-                  <Link to={`/contacts/${ct.id}/edit`} className="btn btn-sm btn-primary me-2">Edit</Link>
+                  <Link to={`/contacts/${ct.id}/edit`} className="btn btn-sm btn-primary me-2"><i className="bi bi-pencil-square me-1"></i>Edit</Link>
                   <Button
                     size="sm"
                     variant="danger"
                     onClick={() => {
                       if (confirm(`Delete ${ct.firstName}?`)) removeContact.mutate(ct.id);
                     }}
-                  >Delete</Button>
+                  ><i className="bi bi-trash me-1"></i>Delete</Button>
                 </td>
               </tr>
             ))}

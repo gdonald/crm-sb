@@ -33,10 +33,10 @@ describe('SignupPage', () => {
 
   it('renders the form fields', () => {
     renderSignup();
-    expect(screen.getByLabelText(/company \/ tenant name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/owner email/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^company$/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^email$/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /create tenant/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /create account/i })).toBeInTheDocument();
   });
 
   it('creates a tenant and navigates to /companies', async () => {
@@ -46,10 +46,10 @@ describe('SignupPage', () => {
     }));
     renderSignup();
 
-    fireEvent.change(screen.getByLabelText(/company \/ tenant name/i), { target: { value: 'Acme Co' } });
-    fireEvent.change(screen.getByLabelText(/owner email/i), { target: { value: 'a@b.test' } });
+    fireEvent.change(screen.getByLabelText(/^company$/i), { target: { value: 'Acme Co' } });
+    fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'a@b.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2hunter2' } });
-    fireEvent.click(screen.getByRole('button', { name: /create tenant/i }));
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => expect(screen.getByText('companies-page')).toBeInTheDocument());
   });
@@ -58,10 +58,10 @@ describe('SignupPage', () => {
     fetchMock.mockImplementationOnce(() => Promise.reject('weird string'));
     renderSignup();
 
-    fireEvent.change(screen.getByLabelText(/company \/ tenant name/i), { target: { value: 'X' } });
-    fireEvent.change(screen.getByLabelText(/owner email/i), { target: { value: 'a@b.test' } });
+    fireEvent.change(screen.getByLabelText(/^company$/i), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'a@b.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2hunter2' } });
-    fireEvent.click(screen.getByRole('button', { name: /create tenant/i }));
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => expect(screen.getByText(/signup failed/i)).toBeInTheDocument());
   });
@@ -70,10 +70,10 @@ describe('SignupPage', () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(409, { message: 'tenant name already taken' }));
     renderSignup();
 
-    fireEvent.change(screen.getByLabelText(/company \/ tenant name/i), { target: { value: 'Acme' } });
-    fireEvent.change(screen.getByLabelText(/owner email/i), { target: { value: 'a@b.test' } });
+    fireEvent.change(screen.getByLabelText(/^company$/i), { target: { value: 'Acme' } });
+    fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'a@b.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2hunter2' } });
-    fireEvent.click(screen.getByRole('button', { name: /create tenant/i }));
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }));
 
     await waitFor(() => expect(screen.getByText(/tenant name already taken/i)).toBeInTheDocument());
   });

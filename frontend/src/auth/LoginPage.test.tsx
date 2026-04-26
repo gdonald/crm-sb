@@ -37,7 +37,7 @@ describe('LoginPage', () => {
     expect(screen.queryByLabelText(/tenant/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^login$/i })).toBeInTheDocument();
   });
 
   it('signs in successfully and navigates to /companies', async () => {
@@ -49,7 +49,7 @@ describe('LoginPage', () => {
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'fred@aol.com' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'changeme' } });
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^login$/i }));
 
     await waitFor(() => expect(screen.getByText('companies-page')).toBeInTheDocument());
     expect(localStorage.getItem('crm.session')).toContain('"token":"t"');
@@ -61,7 +61,7 @@ describe('LoginPage', () => {
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'x@y.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'wrong' } });
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^login$/i }));
 
     await waitFor(() => expect(screen.getByText(/invalid email or password/i)).toBeInTheDocument());
   });
@@ -72,7 +72,7 @@ describe('LoginPage', () => {
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'x@y.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'pw' } });
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^login$/i }));
 
     await waitFor(() => expect(screen.getByText(/login failed/i)).toBeInTheDocument());
   });
@@ -83,7 +83,7 @@ describe('LoginPage', () => {
 
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'x@y.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'pw' } });
-    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^login$/i }));
 
     await waitFor(() => expect(screen.getByText(/server boom/i)).toBeInTheDocument());
   });

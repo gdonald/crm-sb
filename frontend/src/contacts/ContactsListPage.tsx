@@ -52,7 +52,7 @@ export default function ContactsListPage() {
           <option value="">All companies</option>
           {companies.data?.content.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </Form.Select>
-        <Button type="submit" variant="secondary">Search</Button>
+        <Button size="sm" type="submit" variant="secondary" className="text-nowrap"><i className="bi bi-search me-1"></i>Search</Button>
       </Form>
 
       {contacts.isLoading && <Spinner animation="border" />}
@@ -79,12 +79,12 @@ export default function ContactsListPage() {
                   <td>{c.email || '—'}</td>
                   <td><Link to={`/companies/${c.companyId}`}>{companyName(c.companyId)}</Link></td>
                   <td className="text-end">
-                    <Link to={`/contacts/${c.id}/edit`} className="btn btn-sm btn-primary me-2">Edit</Link>
+                    <Link to={`/contacts/${c.id}/edit`} className="btn btn-sm btn-primary me-2"><i className="bi bi-pencil-square me-1"></i>Edit</Link>
                     <Button
                       size="sm"
                       variant="danger"
                       onClick={() => { if (confirm(`Delete ${c.firstName}?`)) remove.mutate(c.id); }}
-                    >Delete</Button>
+                    ><i className="bi bi-trash me-1"></i>Delete</Button>
                   </td>
                 </tr>
               ))}

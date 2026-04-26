@@ -26,30 +26,30 @@ describe('App (unauthenticated)', () => {
     window.localStorage.removeItem('crm.session');
   });
 
-  it('navbar shows Sign in / Sign up links and hides protected nav', () => {
+  it('navbar shows Login / Sign Up links and hides protected nav', () => {
     renderApp();
     expect(screen.getByRole('link', { name: /^CRM$/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Sign in$/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Sign up$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Login$/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Sign Up$/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Companies$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Contacts$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Forms$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Tenants$/ })).not.toBeInTheDocument();
   });
 
-  it('visiting / redirects to the sign-in page', () => {
+  it('visiting / redirects to the login page', () => {
     renderApp('/');
-    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^login$/i })).toBeInTheDocument();
   });
 
-  it('visiting a protected route redirects to the sign-in page', () => {
+  it('visiting a protected route redirects to the login page', () => {
     renderApp('/companies');
-    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^login$/i })).toBeInTheDocument();
   });
 
   it('an unmatched route falls back to the home redirect', () => {
     renderApp('/this-does-not-exist');
-    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^login$/i })).toBeInTheDocument();
   });
 });
 

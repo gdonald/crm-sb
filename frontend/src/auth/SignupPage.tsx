@@ -33,11 +33,11 @@ export default function SignupPage() {
     <Container style={{ maxWidth: 480 }} className="mt-5">
       <Card>
         <Card.Body>
-          <h2 className="mb-3">Create your tenant</h2>
+          <h2 className="mb-3">Sign Up</h2>
           {error && <Alert variant="danger">{error}</Alert>}
           <Form onSubmit={onSubmit}>
             <Form.Group className="mb-3" controlId="signup-tenant">
-              <Form.Label>Company / tenant name</Form.Label>
+              <Form.Label>Company</Form.Label>
               <Form.Control
                 value={tenantName}
                 onChange={(e) => setTenantName(e.target.value)}
@@ -47,7 +47,7 @@ export default function SignupPage() {
               />
             </Form.Group>
             <Form.Group className="mb-3" controlId="signup-email">
-              <Form.Label>Owner email</Form.Label>
+              <Form.Label>Email</Form.Label>
               <Form.Control
                 type="email"
                 value={email}
@@ -66,10 +66,13 @@ export default function SignupPage() {
               />
               <Form.Text className="text-muted">At least 8 characters.</Form.Text>
             </Form.Group>
-            <Button type="submit" disabled={busy}>{busy ? 'Creating…' : 'Create tenant'}</Button>
+            <Button size="sm" type="submit" disabled={busy}>
+              <i className="bi bi-person-plus me-1"></i>
+              {busy ? 'Creating…' : 'Create Account'}
+            </Button>
           </Form>
           <div className="mt-3 text-muted">
-            Already have a tenant? <Link to="/login">Sign in</Link>
+            Already have an account? <Link to="/login">Login</Link>
           </div>
         </Card.Body>
       </Card>

@@ -59,22 +59,6 @@ describe('CompanyDetailPage', () => {
     expect(await screen.findByText(/no contacts yet/i)).toBeInTheDocument();
   });
 
-  it('does NOT delete when the user cancels the confirm dialog', async () => {
-    vi.stubGlobal('confirm', vi.fn(() => false));
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, company))
-      .mockResolvedValueOnce(pagedContacts([]));
-    renderWithProviders(
-      <Routes>
-        <Route path="/companies/:id" element={<CompanyDetailPage />} />
-      </Routes>,
-      '/companies/5',
-    );
-    await screen.findByRole('heading', { name: 'Acme' });
-    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
-  });
-
   it('shows the loading spinner while the company query is pending', () => {
     fetchMock.mockReturnValueOnce(new Promise(() => {})).mockReturnValueOnce(new Promise(() => {}));
     renderWithProviders(
@@ -111,23 +95,6 @@ describe('CompanyDetailPage', () => {
       '/companies/5',
     );
     expect(await screen.findByText(/contacts boom/i)).toBeInTheDocument();
-  });
-
-  it('deletes the company and navigates to the list page', async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, company))
-      .mockResolvedValueOnce(pagedContacts([]))
-      .mockResolvedValueOnce(noContentResponse());
-    renderWithProviders(
-      <Routes>
-        <Route path="/companies/:id" element={<CompanyDetailPage />} />
-        <Route path="/companies" element={<div>companies-list</div>} />
-      </Routes>,
-      '/companies/5',
-    );
-    await screen.findByRole('heading', { name: 'Acme' });
-    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-    await waitFor(() => expect(screen.getByText('companies-list')).toBeInTheDocument());
   });
 
   it('does NOT delete the contact when the row Delete confirm is cancelled', async () => {
@@ -168,22 +135,6 @@ describe('CompanyDetailPage', () => {
         String(url).startsWith('/api/v1/contacts/9') && init?.method === 'DELETE');
       expect(deleteCall).toBeDefined();
     });
-  });
-
-  it('shows "Deleting…" on the delete button while the mutation is in flight', async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse(200, company))
-      .mockResolvedValueOnce(pagedContacts([]))
-      .mockReturnValueOnce(new Promise(() => {}));
-    renderWithProviders(
-      <Routes>
-        <Route path="/companies/:id" element={<CompanyDetailPage />} />
-      </Routes>,
-      '/companies/5',
-    );
-    await screen.findByRole('heading', { name: 'Acme' });
-    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-    expect(await screen.findByRole('button', { name: /deleting/i })).toBeDisabled();
   });
 
   it('shows the load error when the company fetch fails', async () => {

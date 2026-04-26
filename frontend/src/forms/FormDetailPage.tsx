@@ -32,12 +32,14 @@ export default function FormDetailPage() {
       <div className="d-flex justify-content-between align-items-start mb-3">
         <h1 className="h3">{f.name}</h1>
         <Button
+          size="sm"
           variant="danger"
           onClick={() => {
             if (confirm(`Delete ${f.name}? This will remove its fields too.`)) removeForm.mutate();
           }}
           disabled={removeForm.isPending}
         >
+          <i className="bi bi-trash me-1"></i>
           {removeForm.isPending ? 'Deleting…' : 'Delete'}
         </Button>
       </div>
@@ -80,7 +82,7 @@ export default function FormDetailPage() {
         </Table>
       )}
 
-      <Link to="/forms" className="btn btn-link">← Back to forms</Link>
+      <Link to="/forms" className="btn btn-sm btn-link"><i className="bi bi-arrow-left me-1"></i>Back to forms</Link>
     </Container>
   );
 }

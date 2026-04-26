@@ -39,7 +39,7 @@ describe('FormCreatePage', () => {
     await screen.findByLabelText(/^name$/i);
 
     fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: 'Contact Us' } });
-    fireEvent.click(screen.getByRole('button', { name: /\+ add field/i }));
+    fireEvent.click(screen.getByRole('button', { name: /add field/i }));
 
     fireEvent.change(screen.getByLabelText(/^name$/i, { selector: '#field-0-name' }), { target: { value: 'msg' } });
     fireEvent.change(screen.getByLabelText(/^label$/i), { target: { value: 'Message' } });
@@ -77,7 +77,7 @@ describe('FormCreatePage', () => {
 
     await screen.findByLabelText(/^name$/i);
     fireEvent.change(screen.getByLabelText(/^name$/i), { target: { value: 'F' } });
-    fireEvent.click(screen.getByRole('button', { name: /\+ add field/i }));
+    fireEvent.click(screen.getByRole('button', { name: /add field/i }));
     fireEvent.change(screen.getByLabelText(/^name$/i, { selector: '#field-0-name' }), { target: { value: 'a' } });
     fireEvent.change(screen.getByLabelText(/^label$/i), { target: { value: 'A' } });
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
@@ -95,7 +95,7 @@ describe('FormCreatePage', () => {
       '/forms/new',
     );
     await screen.findByLabelText(/^name$/i);
-    fireEvent.click(screen.getByRole('button', { name: /\+ add field/i }));
+    fireEvent.click(screen.getByRole('button', { name: /add field/i }));
     expect(screen.getByText(/^field 1$/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /remove field 1/i }));
     expect(screen.queryByText(/^field 1$/i)).not.toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('FormCreatePage', () => {
       '/forms/new',
     );
     await screen.findByLabelText(/^name$/i);
-    const addBtn = screen.getByRole('button', { name: /\+ add field/i });
+    const addBtn = screen.getByRole('button', { name: /add field/i });
     fireEvent.click(addBtn);
     fireEvent.click(addBtn);
 
@@ -166,7 +166,7 @@ describe('FormCreatePage', () => {
       '/forms/new',
     );
     await screen.findByLabelText(/^name$/i);
-    fireEvent.click(screen.getByRole('button', { name: /\+ add field/i }));
+    fireEvent.click(screen.getByRole('button', { name: /add field/i }));
     const select = screen.getByLabelText(/^type$/i) as HTMLSelectElement;
     fireEvent.change(select, { target: { value: '2' } });
     expect(select.value).toBe('2');

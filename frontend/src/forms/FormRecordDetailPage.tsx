@@ -66,7 +66,7 @@ export default function FormRecordDetailPage() {
         </Table>
       )}
 
-      <Link to={`/forms/${formId}/records`} className="btn btn-link">← Back to submissions</Link>
+      <Link to={`/forms/${formId}/records`} className="btn btn-sm btn-link"><i className="bi bi-arrow-left me-1"></i>Back to submissions</Link>
     </Container>
   );
 }

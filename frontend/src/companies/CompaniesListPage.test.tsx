@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import CompaniesListPage from './CompaniesListPage';
-import { jsonResponse, renderWithProviders } from '../test-utils';
+import { jsonResponse, noContentResponse, renderWithProviders } from '../test-utils';
 
 const fetchMock = vi.fn();
 
@@ -21,6 +21,7 @@ describe('CompaniesListPage', () => {
     localStorage.clear();
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('location', { ...window.location, pathname: '/companies', href: '' });
+    vi.stubGlobal('confirm', vi.fn(() => true));
     fetchMock.mockReset();
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -81,6 +82,52 @@ describe('CompaniesListPage', () => {
       const called = fetchMock.mock.calls.some(([url]) => String(url).includes('q=acme'));
       expect(called).toBe(true);
     });
+  });
+
+  it('shows an Edit link for each company row', async () => {
+    fetchMock.mockResolvedValueOnce(pagedCompanies([{ id: 1, name: 'Acme' }]));
+    renderWithProviders(
+      <Routes>
+        <Route path="/companies" element={<CompaniesListPage />} />
+      </Routes>,
+      '/companies',
+    );
+    const edit = await screen.findByRole('link', { name: /^edit$/i });
+    expect(edit).toHaveAttribute('href', '/companies/1/edit');
+  });
+
+  it('deletes a company via the row Delete button', async () => {
+    fetchMock
+      .mockResolvedValueOnce(pagedCompanies([{ id: 1, name: 'Acme' }]))
+      .mockResolvedValueOnce(noContentResponse())
+      .mockResolvedValueOnce(pagedCompanies([]));
+    renderWithProviders(
+      <Routes>
+        <Route path="/companies" element={<CompaniesListPage />} />
+      </Routes>,
+      '/companies',
+    );
+    await screen.findByRole('link', { name: 'Acme' });
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+    await waitFor(() => {
+      const deleteCall = fetchMock.mock.calls.find(([url, init]) =>
+        String(url).startsWith('/api/v1/companies/1') && init?.method === 'DELETE');
+      expect(deleteCall).toBeDefined();
+    });
+  });
+
+  it('does NOT delete the company when the Delete confirm is cancelled', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => false));
+    fetchMock.mockResolvedValueOnce(pagedCompanies([{ id: 1, name: 'Acme' }]));
+    renderWithProviders(
+      <Routes>
+        <Route path="/companies" element={<CompaniesListPage />} />
+      </Routes>,
+      '/companies',
+    );
+    await screen.findByRole('link', { name: 'Acme' });
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
   });
 
   it('paginates with Next/Prev buttons when there are multiple pages', async () => {

@@ -61,13 +61,14 @@ export default function TenantForm() {
               />
             </Form.Group>
             <div className="d-flex gap-2">
-              <Button type="submit" disabled={mutation.isPending}>
+              <Button size="sm" type="submit" disabled={mutation.isPending}>
+                <i className="bi bi-check-lg me-1"></i>
                 {mutation.isPending ? 'Saving…' : 'Save'}
               </Button>
               <Link
                 to={editing ? `/tenants/${editId}` : '/tenants'}
-                className="btn btn-secondary"
-              >Cancel</Link>
+                className="btn btn-sm btn-secondary"
+              ><i className="bi bi-x-lg me-1"></i>Cancel</Link>
             </div>
           </Form>
         </Card.Body>

@@ -45,12 +45,12 @@ function AppNavbar() {
         <Nav>
           {isAuthenticated && session ? (
             <NavDropdown title={session.email} align="end">
-              <NavDropdown.Item onClick={onLogout}>Sign out</NavDropdown.Item>
+              <NavDropdown.Item onClick={onLogout}><i className="bi bi-box-arrow-right me-1"></i>Sign out</NavDropdown.Item>
             </NavDropdown>
           ) : (
             <>
-              <Nav.Link as={Link} to="/login">Sign in</Nav.Link>
-              <Nav.Link as={Link} to="/signup">Sign up</Nav.Link>
+              <Nav.Link as={Link} to="/login"><i className="bi bi-box-arrow-in-right me-1"></i>Login</Nav.Link>
+              <Nav.Link as={Link} to="/signup"><i className="bi bi-person-plus me-1"></i>Sign Up</Nav.Link>
             </>
           )}
         </Nav>

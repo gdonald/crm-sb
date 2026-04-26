@@ -16,7 +16,7 @@ export default function FormsListPage() {
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1 className="h3 mb-0">Forms</h1>
-        <Link to="/forms/new" className="btn btn-primary">+ New form</Link>
+        <Link to="/forms/new" className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New form</Link>
       </div>
 
       {query.isLoading && <Spinner animation="border" />}
@@ -44,9 +44,9 @@ export default function FormsListPage() {
                   <td>{new Date(f.createdAt).toLocaleDateString()}</td>
                   <td className="text-end">
                     <Link to={`/forms/${f.id}/records`} className="btn btn-sm btn-secondary me-2">
-                      Records ({f.recordCount})
+                      <i className="bi bi-list-ul me-1"></i>Records ({f.recordCount})
                     </Link>
-                    <Link to={`/forms/${f.id}/submit`} className="btn btn-sm btn-primary">Fill out</Link>
+                    <Link to={`/forms/${f.id}/submit`} className="btn btn-sm btn-primary"><i className="bi bi-pencil-square me-1"></i>Fill out</Link>
                   </td>
                 </tr>
               ))}

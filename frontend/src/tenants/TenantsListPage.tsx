@@ -18,7 +18,7 @@ export default function TenantsListPage() {
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1 className="h3 mb-0">Tenants</h1>
-        <Link to="/tenants/new" className="btn btn-primary">+ New tenant</Link>
+        <Link to="/tenants/new" className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New tenant</Link>
       </div>
 
       <Form
@@ -30,7 +30,7 @@ export default function TenantsListPage() {
           value={pendingQ}
           onChange={(e) => setPendingQ(e.target.value)}
         />
-        <Button type="submit" variant="secondary">Search</Button>
+        <Button size="sm" type="submit" variant="secondary" className="text-nowrap"><i className="bi bi-search me-1"></i>Search</Button>
       </Form>
 
       {query.isLoading && <Spinner animation="border" />}

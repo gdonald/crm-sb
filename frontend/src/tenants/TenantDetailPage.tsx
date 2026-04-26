@@ -34,14 +34,16 @@ export default function TenantDetailPage() {
           <h1 className="h3">{t.name}</h1>
         </div>
         <div className="d-flex gap-2">
-          <Link to={`/tenants/${t.id}/edit`} className="btn btn-primary">Edit</Link>
+          <Link to={`/tenants/${t.id}/edit`} className="btn btn-sm btn-primary"><i className="bi bi-pencil-square me-1"></i>Edit</Link>
           <Button
+            size="sm"
             variant="danger"
             onClick={() => {
               if (confirm(`Delete ${t.name}? This will delete all of its users, companies, contacts, and forms.`)) removeTenant.mutate();
             }}
             disabled={removeTenant.isPending}
           >
+            <i className="bi bi-trash me-1"></i>
             {removeTenant.isPending ? 'Deleting…' : 'Delete'}
           </Button>
         </div>
