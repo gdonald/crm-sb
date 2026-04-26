@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
+import { writeSession } from './auth/session';
 
 function renderApp(initialPath = '/') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -14,6 +15,11 @@ function renderApp(initialPath = '/') {
     </QueryClientProvider>,
   );
 }
+
+const session = {
+  token: 't', expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  userId: 1, tenantId: 1, tenantSlug: 'demo', email: 'demo@demo.test', role: 'OWNER',
+};
 
 describe('App (unauthenticated)', () => {
   beforeEach(() => {
@@ -37,5 +43,35 @@ describe('App (unauthenticated)', () => {
   it('visiting a protected route redirects to the sign-in page', () => {
     renderApp('/companies');
     expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+  });
+
+  it('an unmatched route falls back to the home redirect', () => {
+    renderApp('/this-does-not-exist');
+    expect(screen.getByRole('heading', { name: /sign in/i })).toBeInTheDocument();
+  });
+});
+
+describe('App (authenticated)', () => {
+  beforeEach(() => {
+    window.localStorage.removeItem('crm.session');
+    writeSession(session);
+  });
+
+  it('navbar shows the user dropdown with tenant slug + email', () => {
+    renderApp('/login');
+    expect(screen.getByText(/demo@demo\.test/)).toBeInTheDocument();
+    expect(screen.getByText(/\(demo\)/)).toBeInTheDocument();
+  });
+
+  it('clicking Sign out clears the session', () => {
+    renderApp('/login');
+    fireEvent.click(screen.getByText(/demo@demo\.test/));
+    fireEvent.click(screen.getByText(/sign out/i));
+    expect(window.localStorage.getItem('crm.session')).toBeNull();
+  });
+
+  it('visiting / redirects to /companies when authenticated', () => {
+    renderApp('/');
+    expect(screen.getByRole('heading', { name: /^companies$/i })).toBeInTheDocument();
   });
 });

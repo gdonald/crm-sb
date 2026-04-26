@@ -55,9 +55,9 @@ export default function CompaniesListPage() {
               {query.data.content.map((c) => (
                 <tr key={c.id}>
                   <td><Link to={`/companies/${c.id}`}>{c.name}</Link></td>
-                  <td>{c.domain ?? '—'}</td>
-                  <td>{c.industry ?? '—'}</td>
-                  <td>{c.size ?? '—'}</td>
+                  <td>{c.domain || '—'}</td>
+                  <td>{c.industry || '—'}</td>
+                  <td>{c.size || '—'}</td>
                 </tr>
               ))}
             </tbody>

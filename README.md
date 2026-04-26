@@ -10,31 +10,23 @@ See [ROADMAP.md](ROADMAP.md) for product direction and stack rationale.
 .
 ├── backend/              # Spring Boot 4 + Java 25 + Flyway + Postgres
 ├── frontend/             # React 19 + TypeScript 6 + Vite 8 + Bootstrap 5
-├── docker-compose.yml    # Local Postgres for development
+├── run.sh                # Start backend + frontend together
+├── test.sh               # Run all tests with coverage
 └── .github/workflows/    # CI: builds + tests both sides on every PR
 ```
 
 ## Prerequisites
 
-| Tool             | Version | Notes                                       |
-| ---------------- | ------- | ------------------------------------------- |
-| Java             | 25      | `java -version` should report 25.x          |
-| Node.js          | 22+     | `node --version`                            |
-| Docker           | running | Required for local Postgres + backend tests |
-| Maven            | —       | Use the bundled `./mvnw` wrapper            |
+| Tool             | Version  | Notes                                                          |
+| ---------------- | -------- | -------------------------------------------------------------- |
+| Java             | 25       | `java -version` should report 25.x                             |
+| Node.js          | 22+      | `node --version`                                               |
+| PostgreSQL       | 14+      | Local install (e.g. Homebrew). Must accept connections on 5432 |
+| Maven            | —        | Use the bundled `./mvnw` wrapper                               |
 
 ## First-time setup
 
-```bash
-# 1. Start the local Postgres (host port 5433 to avoid clashing with a
-#    Homebrew/system Postgres on 5432)
-docker compose up -d
-
-# 2. Install frontend dependencies
-cd frontend && npm install && cd ..
-```
-
-That's it — the Maven wrapper downloads its own toolchain on first use.
+`run.sh` and `test.sh` create the `crm` and `crm_test` databases automatically against your local Postgres on first run, so there's nothing to set up by hand. The Maven wrapper downloads its own toolchain on first use.
 
 ## Running the app
 
@@ -51,11 +43,11 @@ The `dev` profile is active by default (via `spring.profiles.default: dev` in `a
 
 | Field         | Value             |
 | ------------- | ----------------- |
-| Tenant Name   | `demo-co`         |
+| Tenant Name   | `demo`         |
 | Email         | `demo@demo.test`  |
 | Password      | `demo1234`        |
 
-The seeder is idempotent — it skips if the `demo-co` tenant already exists. In production, set `SPRING_PROFILES_ACTIVE=prod` (or anything not equal to `dev`) to disable seeding.
+The seeder is idempotent — it skips if the `demo` tenant already exists. In production, set `SPRING_PROFILES_ACTIVE=prod` (or anything not equal to `dev`) to disable seeding.
 
 **Terminal 2 — frontend** (serves `http://localhost:5173`, proxies `/api` and `/actuator` to the backend):
 
@@ -75,7 +67,7 @@ curl http://localhost:8080/actuator/health
 
 ## Running the tests
 
-**Backend** (Testcontainers boots a real Postgres in Docker — daemon must be running):
+**Backend** (uses your local Postgres — `test.sh` creates a `crm_test` database on first run if missing):
 
 ```bash
 cd backend
@@ -110,17 +102,17 @@ Backend configuration lives in [`backend/src/main/resources/application.yml`](ba
 
 | Variable            | Default                                  |
 | ------------------- | ---------------------------------------- |
-| `DATABASE_URL`      | `jdbc:postgresql://localhost:5433/crm`   |
-| `DATABASE_USERNAME` | `crm`                                    |
-| `DATABASE_PASSWORD` | `crm`                                    |
+| `DATABASE_URL`      | `jdbc:postgresql://localhost:5432/crm`   |
+| `DATABASE_USERNAME` | current OS user (`$USER`)                |
+| `DATABASE_PASSWORD` | empty                                    |
 
 Frontend dev-server proxy targets are in [`frontend/vite.config.ts`](frontend/vite.config.ts).
 
 ## Common tasks
 
 ```bash
-# Reset the local database (drops the volume)
-docker compose down -v && docker compose up -d
+# Reset the local development database
+dropdb crm && createdb crm
 
 # Tail backend logs while running via Maven
 cd backend && ./mvnw spring-boot:run | tee /tmp/crm.log

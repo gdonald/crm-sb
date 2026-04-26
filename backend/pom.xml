@@ -98,21 +98,6 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-testcontainers</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.testcontainers</groupId>
-			<artifactId>testcontainers-junit-jupiter</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.testcontainers</groupId>
-			<artifactId>testcontainers-postgresql</artifactId>
-			<scope>test</scope>
-		</dependency>
 	</dependencies>
 
 	<build>
@@ -120,6 +105,43 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.13</version>
+				<configuration>
+					<excludes>
+						<!-- Record DTOs and JPA entities: only auto-generated accessors / equals / hashCode / toString -->
+						<exclude>com/crm/auth/AuthResponse.class</exclude>
+						<exclude>com/crm/auth/JwtProperties.class</exclude>
+						<exclude>com/crm/auth/JwtService$IssuedToken.class</exclude>
+						<exclude>com/crm/auth/LoginRequest.class</exclude>
+						<exclude>com/crm/auth/MeController$Me.class</exclude>
+						<exclude>com/crm/auth/SignupRequest.class</exclude>
+						<exclude>com/crm/company/Company.class</exclude>
+						<exclude>com/crm/company/CompanyCreateRequest.class</exclude>
+						<exclude>com/crm/company/CompanyResponse.class</exclude>
+						<exclude>com/crm/company/CompanyUpdateRequest.class</exclude>
+						<exclude>com/crm/contact/Contact.class</exclude>
+						<exclude>com/crm/contact/ContactCreateRequest.class</exclude>
+						<exclude>com/crm/contact/ContactResponse.class</exclude>
+						<exclude>com/crm/contact/ContactUpdateRequest.class</exclude>
+						<exclude>com/crm/tenant/Tenant.class</exclude>
+						<exclude>com/crm/user/User.class</exclude>
+					</excludes>
+				</configuration>
+				<executions>
+					<execution>
+						<id>prepare-agent</id>
+						<goals><goal>prepare-agent</goal></goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>verify</phase>
+						<goals><goal>report</goal></goals>
+					</execution>
+				</executions>
 			</plugin>
 		</plugins>
 	</build>

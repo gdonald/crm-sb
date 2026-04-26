@@ -1,15 +1,9 @@
 package com.crm.auth;
 
-import com.crm.TestcontainersConfiguration;
+import com.crm.IntegrationTestBase;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,20 +12,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-@AutoConfigureMockMvc
-class AuthFlowTests {
-
-    @Autowired MockMvc mockMvc;
-    @Autowired ObjectMapper json;
+class AuthFlowTests extends IntegrationTestBase {
 
     @Test
     void signupCreatesTenantAndReturnsJwt() throws Exception {
         String body = """
             {"tenantName":"Acme Co","email":"owner@acme.test","password":"hunter2hunter2"}
             """;
-        mockMvc.perform(post("/api/v1/auth/signup")
+        mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").isNotEmpty())
@@ -45,11 +33,11 @@ class AuthFlowTests {
         String body = """
             {"tenantName":"Dup Co","email":"a@x.test","password":"hunter2hunter2"}
             """;
-        mockMvc.perform(post("/api/v1/auth/signup")
+        mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/v1/auth/signup")
+        mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body.replace("a@x.test", "b@x.test")))
             .andExpect(status().isConflict());
     }
@@ -59,14 +47,14 @@ class AuthFlowTests {
         String badEmail = """
             {"tenantName":"X","email":"not-an-email","password":"hunter2hunter2"}
             """;
-        mockMvc.perform(post("/api/v1/auth/signup")
+        mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(badEmail))
             .andExpect(status().isBadRequest());
 
         String shortPwd = """
             {"tenantName":"X","email":"a@b.test","password":"short"}
             """;
-        mockMvc.perform(post("/api/v1/auth/signup")
+        mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(shortPwd))
             .andExpect(status().isBadRequest());
     }
@@ -76,14 +64,14 @@ class AuthFlowTests {
         String signup = """
             {"tenantName":"Login Co","email":"u@login.test","password":"correctpassword"}
             """;
-        mockMvc.perform(post("/api/v1/auth/signup")
+        mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(signup))
             .andExpect(status().isOk());
 
         String good = """
             {"tenantSlug":"login-co","email":"u@login.test","password":"correctpassword"}
             """;
-        mockMvc.perform(post("/api/v1/auth/login")
+        mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(good))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").isNotEmpty());
@@ -91,8 +79,35 @@ class AuthFlowTests {
         String bad = """
             {"tenantSlug":"login-co","email":"u@login.test","password":"wrongpassword"}
             """;
-        mockMvc.perform(post("/api/v1/auth/login")
+        mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(bad))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginRejectsUnknownTenantSlug() throws Exception {
+        String body = """
+            {"tenantSlug":"does-not-exist","email":"a@b.test","password":"hunter2hunter2"}
+            """;
+        mvc.perform(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void loginRejectsUnknownUserWithinExistingTenant() throws Exception {
+        String signup = """
+            {"tenantName":"Solo Co","email":"only@solo.test","password":"hunter2hunter2"}
+            """;
+        mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content(signup))
+            .andExpect(status().isOk());
+
+        String login = """
+            {"tenantSlug":"solo-co","email":"ghost@solo.test","password":"hunter2hunter2"}
+            """;
+        mvc.perform(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON).content(login))
             .andExpect(status().isUnauthorized());
     }
 
@@ -101,7 +116,7 @@ class AuthFlowTests {
         String signup = """
             {"tenantName":"Me Co","email":"me@me.test","password":"hunter2hunter2"}
             """;
-        MvcResult signupResult = mockMvc.perform(post("/api/v1/auth/signup")
+        MvcResult signupResult = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(signup))
             .andExpect(status().isOk())
             .andReturn();
@@ -110,14 +125,14 @@ class AuthFlowTests {
         long tenantId = auth.get("tenantId").asLong();
         long userId = auth.get("userId").asLong();
 
-        mockMvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + token))
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.userId").value(userId))
             .andExpect(jsonPath("$.tenantId").value(tenantId))
             .andExpect(jsonPath("$.email").value("me@me.test"))
             .andExpect(jsonPath("$.role").value("OWNER"));
 
-        mockMvc.perform(get("/api/v1/me"))
+        mvc.perform(get("/api/v1/me"))
             .andExpect(status().isUnauthorized());
 
         assertThat(token).isNotBlank();

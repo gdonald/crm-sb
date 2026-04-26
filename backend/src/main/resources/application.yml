@@ -4,9 +4,9 @@ spring:
   profiles:
     default: dev
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/crm}
-    username: ${DATABASE_USERNAME:crm}
-    password: ${DATABASE_PASSWORD:crm}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/crm}
+    username: ${DATABASE_USERNAME:${USER:postgres}}
+    password: ${DATABASE_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: validate

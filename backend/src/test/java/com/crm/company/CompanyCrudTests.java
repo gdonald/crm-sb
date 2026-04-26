@@ -1,16 +1,10 @@
 package com.crm.company;
 
-import com.crm.TestcontainersConfiguration;
+import com.crm.IntegrationTestBase;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
 
@@ -23,13 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-@AutoConfigureMockMvc
-class CompanyCrudTests {
-
-    @Autowired MockMvc mvc;
-    @Autowired ObjectMapper json;
+class CompanyCrudTests extends IntegrationTestBase {
 
     @Test
     void createListGetUpdateDelete_roundTrip() throws Exception {
@@ -71,6 +59,15 @@ class CompanyCrudTests {
 
         mvc.perform(authed(get("/api/v1/companies/" + id), token))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void listTreatsBlankQAsNoFilter() throws Exception {
+        String token = signupAndGetToken();
+        createCompany(token, "Acme");
+        mvc.perform(authed(get("/api/v1/companies").param("q", "   "), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[*].id", hasSize(1)));
     }
 
     @Test

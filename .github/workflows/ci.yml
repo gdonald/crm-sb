@@ -8,11 +8,28 @@ on:
 
 jobs:
   backend:
-    name: Backend (Spring Boot, JDK 25, Testcontainers)
+    name: Backend (Spring Boot, JDK 25)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: crm_test
+          POSTGRES_USER: runner
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U runner -d crm_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
+    env:
+      TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/crm_test
+      TEST_DATABASE_USERNAME: runner
     steps:
       - uses: actions/checkout@v4
 
@@ -22,9 +39,6 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-
-      - name: Verify Docker is available (for Testcontainers)
-        run: docker version
 
       - name: Build & test
         run: ./mvnw --batch-mode --no-transfer-progress verify

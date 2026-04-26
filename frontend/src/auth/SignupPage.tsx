@@ -36,7 +36,7 @@ export default function SignupPage() {
           <h2 className="mb-3">Create your tenant</h2>
           {error && <Alert variant="danger">{error}</Alert>}
           <Form onSubmit={onSubmit}>
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="signup-tenant">
               <Form.Label>Company / tenant name</Form.Label>
               <Form.Control
                 value={tenantName}
@@ -49,7 +49,7 @@ export default function SignupPage() {
                 A URL-friendly slug is derived from this name and used at sign-in.
               </Form.Text>
             </Form.Group>
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="signup-email">
               <Form.Label>Owner email</Form.Label>
               <Form.Control
                 type="email"
@@ -58,7 +58,7 @@ export default function SignupPage() {
                 required
               />
             </Form.Group>
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="signup-password">
               <Form.Label>Password</Form.Label>
               <Form.Control
                 type="password"

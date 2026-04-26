@@ -18,7 +18,7 @@ Versions reflect the current latest stable as of **2026-04-25**. The dependency 
 - **Hibernate Validator** (JSR 380, via Spring Boot BOM) for request DTO validation.
 - **Flyway 12.4.0** for SQL migrations.
 - **PostgreSQL 18.3**.
-- **Testcontainers 2.0.5** for integration tests against real PostgreSQL + real Flyway migrations on every CI run, no mocked DB.
+- Backend integration tests connect to a local PostgreSQL instance using a dedicated `crm_test` database; real Flyway migrations apply on every test JVM, no Docker, no mocked DB.
 
 ### Frontend
 - **React 19.2.5** + **TypeScript 6.0.3**.
@@ -79,7 +79,7 @@ The minimum that makes this a usable product for one tenant.
 - [ ] React views: contacts tab on Company detail, tenant-wide contacts list, create/edit form.
 
 ### Quality bar
-- [ ] Repository + service tests against a real Postgres (Testcontainers), no mocked DB.
+- [ ] Repository + service tests against a real local Postgres (`crm_test` database), no mocked DB.
 - [ ] Cross-tenant access tests: every tenant-scoped endpoint has a test proving a user from Tenant A cannot read or mutate Tenant B's data.
 - [ ] Validation tests: invalid payloads (missing required fields, bad email, oversized strings) return 400 with field-level errors, never 500.
 - [ ] Frontend component tests for list/detail/form flows.

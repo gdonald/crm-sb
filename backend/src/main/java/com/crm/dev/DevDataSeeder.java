@@ -25,7 +25,7 @@ class DevDataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DevDataSeeder.class);
 
-    static final String TENANT_SLUG = "demo-co";
+    static final String TENANT_SLUG = "demo";
     static final String DEMO_EMAIL = "demo@demo.test";
     static final String DEMO_PASSWORD = "demo1234";
 
@@ -57,7 +57,7 @@ class DevDataSeeder implements CommandLineRunner {
             return;
         }
 
-        Tenant t = tenants.save(new Tenant("Demo Co", TENANT_SLUG));
+        Tenant t = tenants.save(new Tenant("Demo", TENANT_SLUG));
         users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD), Role.OWNER));
 
         Company acme    = companies.save(company(t.getId(), "Acme Corp",   "acme.test",    "Manufacturing", "200-500", "Long-time customer."));

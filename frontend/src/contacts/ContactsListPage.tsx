@@ -77,11 +77,11 @@ export default function ContactsListPage() {
               )}
               {contacts.data.content.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.firstName} {c.lastName ?? ''}</td>
-                  <td>{c.email ?? '—'}</td>
+                  <td>{c.firstName} {c.lastName}</td>
+                  <td>{c.email || '—'}</td>
                   <td><Link to={`/companies/${c.companyId}`}>{companyName(c.companyId)}</Link></td>
-                  <td>{c.title ?? '—'}</td>
-                  <td>{c.phone ?? '—'}</td>
+                  <td>{c.title || '—'}</td>
+                  <td>{c.phone || '—'}</td>
                   <td className="text-end">
                     <Link to={`/contacts/${c.id}/edit`} className="btn btn-sm btn-primary me-2">Edit</Link>
                     <Button

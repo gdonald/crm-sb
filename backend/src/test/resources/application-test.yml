@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: ${TEST_DATABASE_URL:jdbc:postgresql://localhost:5432/crm_test}
+    username: ${TEST_DATABASE_USERNAME:${USER:postgres}}
+    password: ${TEST_DATABASE_PASSWORD:}
+  flyway:
+    clean-disabled: false

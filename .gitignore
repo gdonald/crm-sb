@@ -34,6 +34,9 @@ dist/
 .vite/
 *.tsbuildinfo
 
+# Coverage reports
+coverage/
+
 # Editor / OS
 .idea/
 .vscode/

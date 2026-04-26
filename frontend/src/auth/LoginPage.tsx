@@ -41,7 +41,7 @@ export default function LoginPage() {
           <h2 className="mb-3">Sign in</h2>
           {error && <Alert variant="danger">{error}</Alert>}
           <Form onSubmit={onSubmit}>
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="login-tenant">
               <Form.Label>Tenant Name</Form.Label>
               <Form.Control
                 value={tenantSlug}
@@ -50,7 +50,7 @@ export default function LoginPage() {
                 autoFocus
               />
             </Form.Group>
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="login-email">
               <Form.Label>Email</Form.Label>
               <Form.Control
                 type="email"
@@ -59,7 +59,7 @@ export default function LoginPage() {
                 required
               />
             </Form.Group>
-            <Form.Group className="mb-3">
+            <Form.Group className="mb-3" controlId="login-password">
               <Form.Label>Password</Form.Label>
               <Form.Control
                 type="password"

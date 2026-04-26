@@ -36,9 +36,8 @@ export default function CompanyDetailPage() {
     },
   });
 
-  if (company.isLoading) return <Container className="mt-4"><Spinner animation="border" /></Container>;
   if (company.isError) return <Container className="mt-4"><Alert variant="danger">{(company.error as Error).message}</Alert></Container>;
-  if (!company.data) return null;
+  if (company.isLoading || !company.data) return <Container className="mt-4"><Spinner animation="border" /></Container>;
 
   const c = company.data;
 
@@ -47,7 +46,7 @@ export default function CompanyDetailPage() {
       <div className="d-flex justify-content-between align-items-start mb-3">
         <div>
           <h1 className="h3">{c.name}</h1>
-          {c.domain && <a href={`https://${c.domain}`} target="_blank" rel="noreferrer">{c.domain}</a>}
+          {c.domain ? <a href={`https://${c.domain}`} target="_blank" rel="noreferrer">{c.domain}</a> : null}
         </div>
         <div className="d-flex gap-2">
           <Link to={`/companies/${c.id}/edit`} className="btn btn-primary">Edit</Link>
@@ -66,9 +65,9 @@ export default function CompanyDetailPage() {
       <Card className="mb-4">
         <Card.Body>
           <dl className="row mb-0">
-            <dt className="col-sm-3">Industry</dt><dd className="col-sm-9">{c.industry ?? '—'}</dd>
-            <dt className="col-sm-3">Size</dt><dd className="col-sm-9">{c.size ?? '—'}</dd>
-            <dt className="col-sm-3">Notes</dt><dd className="col-sm-9" style={{ whiteSpace: 'pre-wrap' }}>{c.notes ?? '—'}</dd>
+            <dt className="col-sm-3">Industry</dt><dd className="col-sm-9">{c.industry || '—'}</dd>
+            <dt className="col-sm-3">Size</dt><dd className="col-sm-9">{c.size || '—'}</dd>
+            <dt className="col-sm-3">Notes</dt><dd className="col-sm-9" style={{ whiteSpace: 'pre-wrap' }}>{c.notes || '—'}</dd>
           </dl>
         </Card.Body>
       </Card>
@@ -97,10 +96,10 @@ export default function CompanyDetailPage() {
             )}
             {contacts.data.content.map((ct) => (
               <tr key={ct.id}>
-                <td>{ct.firstName} {ct.lastName ?? ''}</td>
-                <td>{ct.email ?? '—'}</td>
-                <td>{ct.phone ?? '—'}</td>
-                <td>{ct.title ?? '—'}</td>
+                <td>{ct.firstName} {ct.lastName}</td>
+                <td>{ct.email || '—'}</td>
+                <td>{ct.phone || '—'}</td>
+                <td>{ct.title || '—'}</td>
                 <td className="text-end">
                   <Link to={`/contacts/${ct.id}/edit`} className="btn btn-sm btn-primary me-2">Edit</Link>
                   <Button

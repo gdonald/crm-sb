@@ -25,11 +25,14 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     let detail = res.statusText;
-    try {
-      const body = await res.json();
-      detail = body?.message ?? body?.error ?? JSON.stringify(body);
-    } catch {
-      try { detail = await res.text(); } catch { /* ignore */ }
+    const text = await res.text().catch(() => '');
+    if (text) {
+      try {
+        const body = JSON.parse(text);
+        detail = body?.message ?? body?.error ?? text;
+      } catch {
+        detail = text;
+      }
     }
     throw new ApiError(res.status, detail);
   }

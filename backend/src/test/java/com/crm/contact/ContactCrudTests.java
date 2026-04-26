@@ -1,17 +1,11 @@
 package com.crm.contact;
 
-import com.crm.TestcontainersConfiguration;
+import com.crm.IntegrationTestBase;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
 
@@ -25,13 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-@AutoConfigureMockMvc
-class ContactCrudTests {
-
-    @Autowired MockMvc mvc;
-    @Autowired ObjectMapper json;
+class ContactCrudTests extends IntegrationTestBase {
 
     @Test
     void createListGetUpdateDelete_roundTrip() throws Exception {
@@ -102,6 +90,17 @@ class ContactCrudTests {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[*].id", hasSize(1)))
             .andExpect(jsonPath("$.content[0].firstName").value("Cynthia"));
+    }
+
+    @Test
+    void tenantWideListTreatsBlankQAsNoFilter() throws Exception {
+        String token = signupAndGetToken();
+        long acme = createCompany(token, "Acme");
+        createContact(token, acme, "Ada", "L", "ada@x.test");
+
+        mvc.perform(authed(get("/api/v1/contacts").param("q", "   "), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[*].id", hasSize(1)));
     }
 
     @Test
