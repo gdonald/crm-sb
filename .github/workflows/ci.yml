@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (Spring Boot, JDK 25)
+    name: Backend
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -51,7 +51,7 @@ jobs:
           path: backend/target/surefire-reports
 
   frontend:
-    name: Frontend (React, Node 22, Vitest)
+    name: Frontend
     runs-on: ubuntu-latest
     defaults:
       run:
