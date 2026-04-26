@@ -1,8 +1,15 @@
 package com.crm.auth;
 
 import com.crm.IntegrationTestBase;
+import com.crm.role.Role;
+import com.crm.role.RoleRepository;
+import com.crm.user.User;
+import com.crm.user.UserRepository;
+import com.crm.userrole.UserRole;
+import com.crm.userrole.UserRoleRepository;
 import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -14,6 +21,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class AuthFlowTests extends IntegrationTestBase {
 
+    @Autowired private RoleRepository roleRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserRoleRepository userRoleRepository;
+
     @Test
     void signupCreatesTenantAndReturnsJwt() throws Exception {
         String body = """
@@ -24,7 +35,9 @@ class AuthFlowTests extends IntegrationTestBase {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.token").isNotEmpty())
             .andExpect(jsonPath("$.tenantId").isNumber())
-            .andExpect(jsonPath("$.email").value("owner@acme.test"));
+            .andExpect(jsonPath("$.email").value("owner@acme.test"))
+            .andExpect(jsonPath("$.roles").isArray())
+            .andExpect(jsonPath("$.roles.length()").value(0));
     }
 
     @Test
@@ -127,11 +140,46 @@ class AuthFlowTests extends IntegrationTestBase {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.userId").value(userId))
             .andExpect(jsonPath("$.tenantId").value(tenantId))
-            .andExpect(jsonPath("$.email").value("me@me.test"));
+            .andExpect(jsonPath("$.email").value("me@me.test"))
+            .andExpect(jsonPath("$.roles").isArray());
 
         mvc.perform(get("/api/v1/me"))
             .andExpect(status().isUnauthorized());
 
         assertThat(token).isNotBlank();
+    }
+
+    @Test
+    void loginIncludesAssignedRoleNames() throws Exception {
+        String signup = """
+            {"tenantName":"Roled Co","email":"admin@role.test","password":"hunter2hunter2"}
+            """;
+        MvcResult signupResult = mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content(signup))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode auth = json.readTree(signupResult.getResponse().getContentAsString());
+        long tenantId = auth.get("tenantId").asLong();
+        long userId = auth.get("userId").asLong();
+
+        Role admin = roleRepository.save(new Role("Admin"));
+        userRoleRepository.save(new UserRole(tenantId, userId, admin.getId()));
+
+        String login = """
+            {"email":"admin@role.test","password":"hunter2hunter2"}
+            """;
+        MvcResult loginResult = mvc.perform(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON).content(login))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.roles[0]").value("Admin"))
+            .andReturn();
+
+        String token = json.readTree(loginResult.getResponse().getContentAsString()).get("token").asString();
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.roles[0]").value("Admin"));
+
+        User user = userRepository.findById(userId).orElseThrow();
+        assertThat(user.getEmail()).isEqualTo("admin@role.test");
     }
 }

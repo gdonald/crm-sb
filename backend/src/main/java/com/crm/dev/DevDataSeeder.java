@@ -14,6 +14,7 @@ import com.crm.user.User;
 import com.crm.user.UserRepository;
 import com.crm.userrole.UserRole;
 import com.crm.userrole.UserRoleRepository;
+import net.datafaker.Faker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -22,7 +23,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+import java.util.Set;
 
 @Component
 @Profile("dev")
@@ -33,10 +39,16 @@ class DevDataSeeder implements CommandLineRunner {
     static final String TENANT_NAME = "Acme";
     static final String DEMO_EMAIL = "fred@aol.com";
     static final String DEMO_PASSWORD = "changeme";
-    static final String OWNER_EMAIL = "gd@arkclear.net";
+    static final String OWNER_EMAIL = "gd@darkclear.net";
     static final String OWNER_PASSWORD = "changeme";
     static final String ROLE_ADMIN = "Admin";
     static final String ROLE_OWNER = "Owner";
+
+    static final int COMPANY_COUNT = 50;
+    static final int MIN_CONTACTS_PER_COMPANY = 3;
+    static final int MAX_CONTACTS_PER_COMPANY = 7;
+    static final int EXTRA_TENANT_COUNT = 50;
+    static final long FAKER_SEED = 42L;
 
     private final TenantRepository tenants;
     private final UserRepository users;
@@ -88,31 +100,39 @@ class DevDataSeeder implements CommandLineRunner {
         User owner = users.save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD)));
         userRoles.save(new UserRole(t.getId(), owner.getId(), adminRole.getId()));
 
-        Company acme    = companies.save(new Company(t.getId(), "Acme Corp"));
-        Company globex  = companies.save(new Company(t.getId(), "Globex"));
-        Company initech = companies.save(new Company(t.getId(), "Initech"));
-        Company hooli   = companies.save(new Company(t.getId(), "Hooli"));
+        Faker faker = new Faker(Locale.ENGLISH, new Random(FAKER_SEED));
 
-        contacts.saveAll(List.of(
-            contact(t.getId(), acme.getId(),    "Ada",     "Lovelace",  "ada@acme.test"),
-            contact(t.getId(), acme.getId(),    "Charles", "Babbage",   "charles@acme.test"),
-            contact(t.getId(), globex.getId(),  "Grace",   "Hopper",    "grace@globex.test"),
-            contact(t.getId(), globex.getId(),  "Alan",    "Turing",    "alan@globex.test"),
-            contact(t.getId(), initech.getId(), "Linus",   "Torvalds",  "linus@initech.test"),
-            contact(t.getId(), initech.getId(), "Margaret","Hamilton",  "maggie@initech.test"),
-            contact(t.getId(), hooli.getId(),   "Dennis",  "Ritchie",   "dennis@hooli.test"),
-            contact(t.getId(), hooli.getId(),   "Barbara", "Liskov",    "barbara@hooli.test"),
-            contact(t.getId(), hooli.getId(),   "Ken",     "Thompson",  "ken@hooli.test")
-        ));
+        Set<String> seen = new HashSet<>();
+        seen.add(TENANT_NAME);
+        int extraTenants = 0;
+        while (extraTenants < EXTRA_TENANT_COUNT) {
+            String name = faker.company().name();
+            if (seen.add(name)) {
+                tenants.save(new Tenant(name));
+                extraTenants++;
+            }
+        }
+
+        List<Contact> contactBatch = new ArrayList<>();
+        for (int i = 0; i < COMPANY_COUNT; i++) {
+            Company c = companies.save(new Company(t.getId(), faker.company().name()));
+            int n = faker.number().numberBetween(MIN_CONTACTS_PER_COMPANY, MAX_CONTACTS_PER_COMPANY + 1);
+            for (int j = 0; j < n; j++) {
+                String first = faker.name().firstName();
+                String last = faker.name().lastName();
+                Contact ct = new Contact(t.getId(), c.getId(), first);
+                ct.setLastName(last);
+                ct.setEmail(faker.internet().emailAddress(
+                    (first + "." + last).toLowerCase(Locale.ROOT).replaceAll("[^a-z.]", "")
+                ));
+                contactBatch.add(ct);
+            }
+        }
+        contacts.saveAll(contactBatch);
 
         log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
         log.info("seeded admin user {} / {} for tenant '{}'", OWNER_EMAIL, OWNER_PASSWORD, TENANT_NAME);
-    }
-
-    private static Contact contact(Long tenantId, Long companyId, String first, String last, String email) {
-        Contact ct = new Contact(tenantId, companyId, first);
-        ct.setLastName(last);
-        ct.setEmail(email);
-        return ct;
+        log.info("seeded {} extra tenants, {} companies with {} contacts (faker seed={})",
+            EXTRA_TENANT_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
     }
 }

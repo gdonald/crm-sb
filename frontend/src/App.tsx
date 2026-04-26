@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './auth/AuthContext';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import LoginPage from './auth/LoginPage';
 import SignupPage from './auth/SignupPage';
+import BackToTop from './components/BackToTop';
 import CompaniesListPage from './companies/CompaniesListPage';
 import CompanyDetailPage from './companies/CompanyDetailPage';
 import CompanyForm from './companies/CompanyForm';
@@ -15,12 +16,9 @@ import FormDetailPage from './forms/FormDetailPage';
 import FormSubmitPage from './forms/FormSubmitPage';
 import FormRecordsListPage from './forms/FormRecordsListPage';
 import FormRecordDetailPage from './forms/FormRecordDetailPage';
-import TenantsListPage from './tenants/TenantsListPage';
-import TenantDetailPage from './tenants/TenantDetailPage';
-import TenantForm from './tenants/TenantForm';
 
 function AppNavbar() {
-  const { session, isAuthenticated, logout } = useAuth();
+  const { session, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
 
   function onLogout() {
@@ -38,13 +36,18 @@ function AppNavbar() {
               <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
               <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
               <Nav.Link as={Link} to="/forms">Forms</Nav.Link>
-              <Nav.Link as={Link} to="/tenants">Tenants</Nav.Link>
             </>
           )}
         </Nav>
         <Nav>
           {isAuthenticated && session ? (
             <NavDropdown title={session.email} align="end">
+              {isAdmin && (
+                <>
+                  <NavDropdown.Item href="/admin"><i className="bi bi-shield-lock me-1"></i>Admin</NavDropdown.Item>
+                  <NavDropdown.Divider />
+                </>
+              )}
               <NavDropdown.Item onClick={onLogout}><i className="bi bi-box-arrow-right me-1"></i>Sign out</NavDropdown.Item>
             </NavDropdown>
           ) : (
@@ -67,35 +70,33 @@ function HomeRedirect() {
 export default function App() {
   return (
     <AuthProvider>
-      <AppNavbar />
-      <Routes>
-        <Route path="/" element={<HomeRedirect />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
+      <div className="user-shell">
+        <AppNavbar />
+        <Routes>
+          <Route path="/" element={<HomeRedirect />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
 
-        <Route path="/companies" element={<ProtectedRoute><CompaniesListPage /></ProtectedRoute>} />
-        <Route path="/companies/new" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
-        <Route path="/companies/:id" element={<ProtectedRoute><CompanyDetailPage /></ProtectedRoute>} />
-        <Route path="/companies/:id/edit" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
-        <Route path="/companies/:companyId/contacts/new" element={<ProtectedRoute><ContactForm mode="create" /></ProtectedRoute>} />
+          <Route path="/companies" element={<ProtectedRoute><CompaniesListPage /></ProtectedRoute>} />
+          <Route path="/companies/new" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
+          <Route path="/companies/:id" element={<ProtectedRoute><CompanyDetailPage /></ProtectedRoute>} />
+          <Route path="/companies/:id/edit" element={<ProtectedRoute><CompanyForm /></ProtectedRoute>} />
+          <Route path="/companies/:companyId/contacts/new" element={<ProtectedRoute><ContactForm mode="create" /></ProtectedRoute>} />
 
-        <Route path="/contacts" element={<ProtectedRoute><ContactsListPage /></ProtectedRoute>} />
-        <Route path="/contacts/:id/edit" element={<ProtectedRoute><ContactForm mode="edit" /></ProtectedRoute>} />
+          <Route path="/contacts" element={<ProtectedRoute><ContactsListPage /></ProtectedRoute>} />
+          <Route path="/contacts/:id/edit" element={<ProtectedRoute><ContactForm mode="edit" /></ProtectedRoute>} />
 
-        <Route path="/forms" element={<ProtectedRoute><FormsListPage /></ProtectedRoute>} />
-        <Route path="/forms/new" element={<ProtectedRoute><FormCreatePage /></ProtectedRoute>} />
-        <Route path="/forms/:id" element={<ProtectedRoute><FormDetailPage /></ProtectedRoute>} />
-        <Route path="/forms/:id/submit" element={<ProtectedRoute><FormSubmitPage /></ProtectedRoute>} />
-        <Route path="/forms/:id/records" element={<ProtectedRoute><FormRecordsListPage /></ProtectedRoute>} />
-        <Route path="/forms/:id/records/:recordId" element={<ProtectedRoute><FormRecordDetailPage /></ProtectedRoute>} />
+          <Route path="/forms" element={<ProtectedRoute><FormsListPage /></ProtectedRoute>} />
+          <Route path="/forms/new" element={<ProtectedRoute><FormCreatePage /></ProtectedRoute>} />
+          <Route path="/forms/:id" element={<ProtectedRoute><FormDetailPage /></ProtectedRoute>} />
+          <Route path="/forms/:id/submit" element={<ProtectedRoute><FormSubmitPage /></ProtectedRoute>} />
+          <Route path="/forms/:id/records" element={<ProtectedRoute><FormRecordsListPage /></ProtectedRoute>} />
+          <Route path="/forms/:id/records/:recordId" element={<ProtectedRoute><FormRecordDetailPage /></ProtectedRoute>} />
 
-        <Route path="/tenants" element={<ProtectedRoute><TenantsListPage /></ProtectedRoute>} />
-        <Route path="/tenants/new" element={<ProtectedRoute><TenantForm /></ProtectedRoute>} />
-        <Route path="/tenants/:id" element={<ProtectedRoute><TenantDetailPage /></ProtectedRoute>} />
-        <Route path="/tenants/:id/edit" element={<ProtectedRoute><TenantForm /></ProtectedRoute>} />
-
-        <Route path="*" element={<HomeRedirect />} />
-      </Routes>
+          <Route path="*" element={<HomeRedirect />} />
+        </Routes>
+      </div>
+      <BackToTop />
     </AuthProvider>
   );
 }

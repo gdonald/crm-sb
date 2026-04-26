@@ -39,12 +39,20 @@ class CurrentUserTests {
         setAuthenticatedJwt(jwtWithClaims(Map.of(
             "sub", "42",
             "tenantId", 7,
-            "email", "u@x.test"
+            "email", "u@x.test",
+            "roles", List.of("Admin", "Owner")
         )));
 
         assertThat(currentUser.userId()).isEqualTo(42L);
         assertThat(currentUser.tenantId()).isEqualTo(7L);
         assertThat(currentUser.email()).isEqualTo("u@x.test");
+        assertThat(currentUser.roles()).containsExactly("Admin", "Owner");
+    }
+
+    @Test
+    void rolesDefaultsToEmptyWhenClaimMissing() {
+        setAuthenticatedJwt(jwtWithClaims(Map.of("sub", "1", "tenantId", 1, "email", "u@x.test")));
+        assertThat(currentUser.roles()).isEmpty();
     }
 
     @Test

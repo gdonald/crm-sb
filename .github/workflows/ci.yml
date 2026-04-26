@@ -40,7 +40,7 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Build & test
+      - name: Build, test, and enforce 100% coverage
         run: ./mvnw --batch-mode --no-transfer-progress verify
 
       - name: Upload Surefire reports
@@ -49,6 +49,13 @@ jobs:
         with:
           name: surefire-reports
           path: backend/target/surefire-reports
+
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: backend/target/site/jacoco
 
   frontend:
     name: Frontend
@@ -72,5 +79,47 @@ jobs:
       - name: Type check & build
         run: npm run build
 
-      - name: Test
-        run: npm test
+      - name: Test with coverage (enforces 100% thresholds)
+        run: npm run test:coverage
+
+      - name: Upload V8 coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+
+  package:
+    name: Package fat jar
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Run build.sh (frontend → static folder → fat jar)
+        run: ./build.sh
+
+      - name: Verify the jar contains both SPA bundles
+        run: |
+          jar=$(ls -1 backend/target/crm-*.jar | grep -v original | head -n1)
+          unzip -l "$jar" | grep -E "BOOT-INF/classes/static/(index|admin)\.html" || { echo "missing SPA HTML in jar"; exit 1; }
+
+      - name: Upload fat jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: crm-jar
+          path: backend/target/crm-*.jar

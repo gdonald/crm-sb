@@ -5,6 +5,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class CurrentUser {
 
@@ -22,6 +24,11 @@ public class CurrentUser {
 
     public String email() {
         return jwt().getClaim("email");
+    }
+
+    public List<String> roles() {
+        List<String> r = jwt().getClaimAsStringList("roles");
+        return r == null ? List.of() : r;
     }
 
     private Jwt jwt() {

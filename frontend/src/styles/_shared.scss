@@ -1,0 +1,39 @@
+$shadow-color: rgba(0, 0, 0, 0.18);
+$shadow-color-strong: rgba(0, 0, 0, 0.22);
+$font-stack: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+@mixin shell-typography {
+  font-family: $font-stack;
+
+  .navbar-brand,
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+body,
+body * {
+  text-shadow: 0 1px 1px $shadow-color;
+}
+
+button,
+.btn {
+  box-shadow: 0 1px 2px $shadow-color;
+
+  &:hover {
+    box-shadow: 0 2px 4px $shadow-color-strong;
+  }
+  &:active,
+  &.active {
+    box-shadow: inset 0 1px 2px $shadow-color;
+  }
+}
+
+.btn-link {
+  &,
+  &:hover,
+  &:active {
+    box-shadow: none;
+  }
+}

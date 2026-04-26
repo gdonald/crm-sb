@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Service
 public class JwtService {
@@ -22,7 +23,7 @@ public class JwtService {
         this.props = props;
     }
 
-    public IssuedToken issue(User user) {
+    public IssuedToken issue(User user, List<String> roles) {
         Instant now = Instant.now();
         Instant expiresAt = now.plus(props.ttlSeconds(), ChronoUnit.SECONDS);
         JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -32,6 +33,7 @@ public class JwtService {
             .subject(String.valueOf(user.getId()))
             .claim("tenantId", user.getTenantId())
             .claim("email", user.getEmail())
+            .claim("roles", roles)
             .build();
         String token = encoder.encode(
             JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)

@@ -1,15 +1,20 @@
 package com.crm.auth;
 
+import com.crm.role.Role;
+import com.crm.role.RoleRepository;
 import com.crm.tenant.Tenant;
 import com.crm.tenant.TenantRepository;
 import com.crm.user.User;
 import com.crm.user.UserRepository;
+import com.crm.userrole.UserRole;
+import com.crm.userrole.UserRoleRepository;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
 import java.util.Locale;
 
 import static org.springframework.http.HttpStatus.CONFLICT;
@@ -19,12 +24,23 @@ public class AuthService {
 
     private final TenantRepository tenants;
     private final UserRepository users;
+    private final RoleRepository roles;
+    private final UserRoleRepository userRoles;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwt;
 
-    AuthService(TenantRepository tenants, UserRepository users, PasswordEncoder passwordEncoder, JwtService jwt) {
+    AuthService(
+        TenantRepository tenants,
+        UserRepository users,
+        RoleRepository roles,
+        UserRoleRepository userRoles,
+        PasswordEncoder passwordEncoder,
+        JwtService jwt
+    ) {
         this.tenants = tenants;
         this.users = users;
+        this.roles = roles;
+        this.userRoles = userRoles;
         this.passwordEncoder = passwordEncoder;
         this.jwt = jwt;
     }
@@ -59,13 +75,21 @@ public class AuthService {
     }
 
     private AuthResponse toResponse(User user, Tenant tenant) {
-        JwtService.IssuedToken issued = jwt.issue(user);
+        List<String> roleNames = rolesFor(user.getId());
+        JwtService.IssuedToken issued = jwt.issue(user, roleNames);
         return new AuthResponse(
             issued.token(),
             issued.expiresAt(),
             user.getId(),
             tenant.getId(),
-            user.getEmail()
+            user.getEmail(),
+            roleNames
         );
+    }
+
+    private List<String> rolesFor(Long userId) {
+        List<Long> ids = userRoles.findAllByUserId(userId).stream().map(UserRole::getRoleId).toList();
+        if (ids.isEmpty()) return List.of();
+        return roles.findAllById(ids).stream().map(Role::getName).toList();
     }
 }

@@ -47,3 +47,7 @@ coverage/
 .env
 .env.local
 .env.*.local
+
+# Frontend bundles copied into the backend static folder by build.sh
+backend/src/main/resources/static/*
+!backend/src/main/resources/static/.gitkeep

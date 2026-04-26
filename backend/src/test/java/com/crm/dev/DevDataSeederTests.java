@@ -44,8 +44,12 @@ class DevDataSeederTests {
         seeder.run();
 
         assertThat(tenants.existsByName(DevDataSeeder.TENANT_NAME)).isTrue();
-        assertThat(companies.count()).isEqualTo(4);
-        assertThat(contacts.count()).isEqualTo(9);
+        assertThat(tenants.count()).isEqualTo(1L + DevDataSeeder.EXTRA_TENANT_COUNT);
+        assertThat(companies.count()).isEqualTo(DevDataSeeder.COMPANY_COUNT);
+        assertThat(contacts.count())
+            .isBetween(
+                (long) DevDataSeeder.COMPANY_COUNT * DevDataSeeder.MIN_CONTACTS_PER_COMPANY,
+                (long) DevDataSeeder.COMPANY_COUNT * DevDataSeeder.MAX_CONTACTS_PER_COMPANY);
     }
 
     @Test
@@ -78,11 +82,15 @@ class DevDataSeederTests {
     @Test
     void seederIsIdempotent() {
         seeder.run();
+        long tenantCountAfterFirst = tenants.count();
+        long companyCountAfterFirst = companies.count();
+        long contactCountAfterFirst = contacts.count();
+
         seeder.run();
 
-        assertThat(tenants.count()).isEqualTo(1);
-        assertThat(companies.count()).isEqualTo(4);
-        assertThat(contacts.count()).isEqualTo(9);
+        assertThat(tenants.count()).isEqualTo(tenantCountAfterFirst);
+        assertThat(companies.count()).isEqualTo(companyCountAfterFirst);
+        assertThat(contacts.count()).isEqualTo(contactCountAfterFirst);
         assertThat(fieldTypes.count()).isEqualTo(1);
         assertThat(roles.count()).isEqualTo(2);
         assertThat(userRoles.count()).isEqualTo(1);

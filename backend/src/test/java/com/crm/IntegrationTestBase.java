@@ -21,5 +21,6 @@ public abstract class IntegrationTestBase {
     @BeforeEach
     void resetDatabase() {
         jdbc.execute("TRUNCATE TABLE tenants RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE TABLE roles RESTART IDENTITY CASCADE");
     }
 }

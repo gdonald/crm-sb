@@ -4,6 +4,7 @@ export interface Session {
   userId: number;
   tenantId: number;
   email: string;
+  roles: string[];
 }
 
 const KEY = 'crm.session';
@@ -17,7 +18,7 @@ export function readSession(): Session | null {
       localStorage.removeItem(KEY);
       return null;
     }
-    return session;
+    return { ...session, roles: session.roles ?? [] };
   } catch {
     return null;
   }

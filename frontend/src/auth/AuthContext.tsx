@@ -6,6 +6,7 @@ import type { Session } from './session';
 interface AuthContextValue {
   session: Session | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   setSession: (s: Session) => void;
   logout: () => void;
 }
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => ({
     session,
     isAuthenticated: session !== null,
+    isAdmin: session?.roles?.includes('Admin') ?? false,
     setSession,
     logout,
   }), [session, setSession, logout]);

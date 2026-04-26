@@ -4,6 +4,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/me")
 class MeController {
@@ -19,9 +21,10 @@ class MeController {
         return new Me(
             currentUser.userId(),
             currentUser.tenantId(),
-            currentUser.email()
+            currentUser.email(),
+            currentUser.roles()
         );
     }
 
-    record Me(Long userId, Long tenantId, String email) {}
+    record Me(Long userId, Long tenantId, String email, List<String> roles) {}
 }
