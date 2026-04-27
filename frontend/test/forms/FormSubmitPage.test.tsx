@@ -160,6 +160,39 @@ describe('FormSubmitPage', () => {
     });
   });
 
+  it.each([
+    { typeName: 'date', inputType: 'date', value: '2026-04-27' },
+    { typeName: 'time', inputType: 'time', value: '14:30' },
+    { typeName: 'datetime', inputType: 'datetime-local', value: '2026-04-27T14:30' },
+  ])('renders a $typeName field as a $inputType input and submits the value', async ({ typeName, inputType, value }) => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 21, fieldTypeId: 7, fieldTypeName: typeName,
+          name: 'when', label: 'When',
+          placeholder: null, help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 70, formFieldId: 21, value }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const input = await screen.findByLabelText('When');
+    expect(input).toHaveAttribute('type', inputType);
+
+    fireEvent.change(input, { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 21, value }],
+    });
+  });
+
   it('submits "false" for an unchecked checkbox field', async () => {
     fetchMock
       .mockResolvedValueOnce(formResponse({

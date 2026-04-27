@@ -3,6 +3,8 @@ package com.crm.formrecord;
 import com.crm.auth.CurrentUser;
 import com.crm.field.Field;
 import com.crm.field.FieldRepository;
+import com.crm.fieldtype.FieldType;
+import com.crm.fieldtype.FieldTypeRepository;
 import com.crm.form.FormRepository;
 import com.crm.formfield.FormField;
 import com.crm.formfield.FormFieldRepository;
@@ -14,6 +16,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +35,7 @@ public class FormRecordService {
     private final FormRepository forms;
     private final FormFieldRepository formFields;
     private final FieldRepository fields;
+    private final FieldTypeRepository fieldTypes;
     private final FormRecordRepository formRecords;
     private final FormFieldRecordRepository formFieldRecords;
     private final CurrentUser currentUser;
@@ -37,6 +44,7 @@ public class FormRecordService {
         FormRepository forms,
         FormFieldRepository formFields,
         FieldRepository fields,
+        FieldTypeRepository fieldTypes,
         FormRecordRepository formRecords,
         FormFieldRecordRepository formFieldRecords,
         CurrentUser currentUser
@@ -44,6 +52,7 @@ public class FormRecordService {
         this.forms = forms;
         this.formFields = formFields;
         this.fields = fields;
+        this.fieldTypes = fieldTypes;
         this.formRecords = formRecords;
         this.formFieldRecords = formFieldRecords;
         this.currentUser = currentUser;
@@ -59,12 +68,24 @@ public class FormRecordService {
         }
 
         List<FormField> formFieldList = formFields.findAllByFormIdOrderByPositionAsc(formId);
-        Set<Long> validFormFieldIds = formFieldList.stream().map(FormField::getId).collect(Collectors.toSet());
+        Map<Long, FormField> formFieldsById = formFieldList.stream()
+            .collect(Collectors.toMap(FormField::getId, ff -> ff));
+
+        List<Long> fieldIds = formFieldList.stream().map(FormField::getFieldId).toList();
+        Map<Long, Field> fieldsById = new HashMap<>();
+        fields.findAllById(fieldIds).forEach(f -> fieldsById.put(f.getId(), f));
+
+        Set<Long> typeIds = fieldsById.values().stream().map(Field::getFieldTypeId).collect(Collectors.toSet());
+        Map<Long, FieldType> typesById = new HashMap<>();
+        fieldTypes.findAllById(typeIds).forEach(t -> typesById.put(t.getId(), t));
 
         for (FormRecordCreateRequest.ValueRequest v : req.values()) {
-            if (!validFormFieldIds.contains(v.formFieldId())) {
+            FormField ff = formFieldsById.get(v.formFieldId());
+            if (ff == null) {
                 throw new ResponseStatusException(BAD_REQUEST, "form_field does not belong to this form");
             }
+            FieldType type = typesById.get(fieldsById.get(ff.getFieldId()).getFieldTypeId());
+            validateValueForType(type.getName(), v.value());
         }
 
         FormRecord record = formRecords.save(new FormRecord(tenantId, formId, userId));
@@ -96,6 +117,20 @@ public class FormRecordService {
         List<FormField> formFieldList = formFields.findAllByFormIdOrderByPositionAsc(formId);
         List<FormFieldRecord> values = formFieldRecords.findAllByFormRecordId(record.getId());
         return toResponse(record, values, formFieldList);
+    }
+
+    private static void validateValueForType(String typeName, String value) {
+        if (value == null || value.isEmpty()) return;
+        try {
+            switch (typeName) {
+                case "date" -> LocalDate.parse(value);
+                case "time" -> LocalTime.parse(value);
+                case "datetime" -> LocalDateTime.parse(value);
+                default -> { /* no format constraint */ }
+            }
+        } catch (DateTimeParseException e) {
+            throw new ResponseStatusException(BAD_REQUEST, "invalid " + typeName + " value");
+        }
     }
 
     private FormRecordResponse toResponse(

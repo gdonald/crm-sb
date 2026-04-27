@@ -25,6 +25,9 @@ class FormRecordApiTests extends IntegrationTestBase {
 
     private Long textTypeId;
     private Long checkboxTypeId;
+    private Long dateTypeId;
+    private Long timeTypeId;
+    private Long datetimeTypeId;
 
     @BeforeEach
     void ensureTextFieldType() {
@@ -33,6 +36,15 @@ class FormRecordApiTests extends IntegrationTestBase {
             .getId();
         checkboxTypeId = fieldTypes.findByName("checkbox")
             .orElseGet(() -> fieldTypes.save(new FieldType("checkbox")))
+            .getId();
+        dateTypeId = fieldTypes.findByName("date")
+            .orElseGet(() -> fieldTypes.save(new FieldType("date")))
+            .getId();
+        timeTypeId = fieldTypes.findByName("time")
+            .orElseGet(() -> fieldTypes.save(new FieldType("time")))
+            .getId();
+        datetimeTypeId = fieldTypes.findByName("datetime")
+            .orElseGet(() -> fieldTypes.save(new FieldType("datetime")))
             .getId();
     }
 
@@ -284,6 +296,140 @@ class FormRecordApiTests extends IntegrationTestBase {
             .andExpect(jsonPath("$.fields[0].fieldTypeName").value("checkbox"))
             .andExpect(jsonPath("$.fields[0].name").value("subscribe"))
             .andExpect(jsonPath("$.fields[0].label").value("Subscribe"));
+    }
+
+    @Test
+    void persistsValidDateValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Birthday", dateTypeId, "dob", "DOB");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"2026-04-27"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("2026-04-27"));
+    }
+
+    @Test
+    void rejectsInvalidDateValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Birthday Bad", dateTypeId, "dob", "DOB");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"not-a-date"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void persistsValidTimeValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Pick Time", timeTypeId, "at", "At");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"14:30"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("14:30"));
+    }
+
+    @Test
+    void rejectsInvalidTimeValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Pick Time Bad", timeTypeId, "at", "At");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"25:99"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void persistsValidDatetimeValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Pick When", datetimeTypeId, "when", "When");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"2026-04-27T14:30"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("2026-04-27T14:30"));
+    }
+
+    @Test
+    void rejectsInvalidDatetimeValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Pick When Bad", datetimeTypeId, "when", "When");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"2026-04-27 14:30"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsNullDateValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Optional Date Null", dateTypeId, "dob", "DOB");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":null}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void acceptsEmptyDateValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Optional Date", dateTypeId, "dob", "DOB");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":""}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+    }
+
+    private long createFormWithOneTypedField(String token, String formName, Long typeId, String name, String label) throws Exception {
+        String body = """
+            {"name":"%s","fields":[{"fieldTypeId":%d,"name":"%s","label":"%s"}]}
+            """.formatted(formName, typeId, name, label);
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
     }
 
     private long createFormWithOneCheckboxField(String token, String name) throws Exception {

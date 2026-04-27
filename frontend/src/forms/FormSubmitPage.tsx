@@ -7,6 +7,12 @@ import { getForm, submitForm } from './api';
 
 type FieldValues = Record<string, string | boolean>;
 
+const INPUT_TYPE_BY_FIELD_TYPE: Record<string, string> = {
+  date: 'date',
+  time: 'time',
+  datetime: 'datetime-local',
+};
+
 export default function FormSubmitPage() {
   const { id } = useParams<{ id: string }>();
   const formId = Number(id);
@@ -82,6 +88,7 @@ export default function FormSubmitPage() {
                     <>
                       <Form.Label>{field.label}</Form.Label>
                       <Form.Control
+                        type={INPUT_TYPE_BY_FIELD_TYPE[field.fieldTypeName] ?? 'text'}
                         placeholder={field.placeholder || undefined}
                         maxLength={255}
                         {...register(String(field.id))}
