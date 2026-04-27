@@ -11,6 +11,9 @@ const INPUT_TYPE_BY_FIELD_TYPE: Record<string, string> = {
   date: 'date',
   time: 'time',
   datetime: 'datetime-local',
+  email: 'email',
+  url: 'url',
+  color: 'color',
 };
 
 export default function FormSubmitPage() {

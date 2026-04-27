@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getForm, getFormRecord } from './api';
 
+const COLOR_HEX = /^#[0-9a-fA-F]{6}$/;
+
 export default function FormRecordDetailPage() {
   const { id, recordId } = useParams<{ id: string; recordId: string }>();
   const formId = Number(id);
@@ -26,6 +28,7 @@ export default function FormRecordDetailPage() {
 
   const f = formQuery.data;
   const r = recordQuery.data;
+  const fieldTypeByFormFieldId = new Map(f.fields.map((ff) => [ff.id, ff.fieldTypeName]));
 
   return (
     <Container className="mt-4">
@@ -54,14 +57,37 @@ export default function FormRecordDetailPage() {
             </tr>
           </thead>
           <tbody>
-            {r.values.map((v) => (
-              <tr key={v.id}>
-                <td>{v.position + 1}</td>
-                <td>{v.fieldLabel}</td>
-                <td>{v.fieldName}</td>
-                <td style={{ whiteSpace: 'pre-wrap' }}>{v.value || '—'}</td>
-              </tr>
-            ))}
+            {r.values.map((v) => {
+              const isColor = fieldTypeByFormFieldId.get(v.formFieldId) === 'color' && COLOR_HEX.test(v.value);
+              return (
+                <tr key={v.id}>
+                  <td>{v.position + 1}</td>
+                  <td>{v.fieldLabel}</td>
+                  <td>{v.fieldName}</td>
+                  <td style={{ whiteSpace: 'pre-wrap' }}>
+                    {isColor ? (
+                      <span className="d-inline-flex align-items-center gap-2">
+                        <span
+                          aria-label={`Color swatch ${v.value}`}
+                          role="img"
+                          style={{
+                            display: 'inline-block',
+                            width: 16,
+                            height: 16,
+                            backgroundColor: v.value,
+                            border: '1px solid #ced4da',
+                            borderRadius: 3,
+                          }}
+                        />
+                        {v.value}
+                      </span>
+                    ) : (
+                      v.value || '—'
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </Table>
       )}

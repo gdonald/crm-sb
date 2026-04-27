@@ -28,6 +28,9 @@ class FormRecordApiTests extends IntegrationTestBase {
     private Long dateTypeId;
     private Long timeTypeId;
     private Long datetimeTypeId;
+    private Long emailTypeId;
+    private Long urlTypeId;
+    private Long colorTypeId;
 
     @BeforeEach
     void ensureTextFieldType() {
@@ -45,6 +48,15 @@ class FormRecordApiTests extends IntegrationTestBase {
             .getId();
         datetimeTypeId = fieldTypes.findByName("datetime")
             .orElseGet(() -> fieldTypes.save(new FieldType("datetime")))
+            .getId();
+        emailTypeId = fieldTypes.findByName("email")
+            .orElseGet(() -> fieldTypes.save(new FieldType("email")))
+            .getId();
+        urlTypeId = fieldTypes.findByName("url")
+            .orElseGet(() -> fieldTypes.save(new FieldType("url")))
+            .getId();
+        colorTypeId = fieldTypes.findByName("color")
+            .orElseGet(() -> fieldTypes.save(new FieldType("color")))
             .getId();
     }
 
@@ -389,6 +401,281 @@ class FormRecordApiTests extends IntegrationTestBase {
         mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void persistsValidEmailValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Contact Email", emailTypeId, "email", "Email");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"jane.doe@example.com"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("jane.doe@example.com"));
+    }
+
+    @Test
+    void rejectsEmailWithoutAtSign() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad Email 1", emailTypeId, "email", "Email");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"not-an-email"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsEmailWithoutDomain() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad Email 2", emailTypeId, "email", "Email");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"user@example"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsEmailWithSpaces() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad Email 3", emailTypeId, "email", "Email");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"user @example.com"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsEmptyEmailValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Optional Email", emailTypeId, "email", "Email");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":""}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void persistsValidHttpsUrlValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Website", urlTypeId, "site", "Site");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"https://example.com/path?q=1"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("https://example.com/path?q=1"));
+    }
+
+    @Test
+    void persistsValidHttpUrlValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Plain Website", urlTypeId, "site", "Site");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"http://example.com"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("http://example.com"));
+    }
+
+    @Test
+    void rejectsUrlWithoutScheme() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad URL 1", urlTypeId, "site", "Site");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"example.com"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsUrlWithUnsupportedScheme() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad URL 2", urlTypeId, "site", "Site");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"ftp://example.com"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsUrlWithoutHost() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad URL 3", urlTypeId, "site", "Site");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"http:nohost"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsUrlWithIllegalCharacters() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad URL 4", urlTypeId, "site", "Site");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"https://exa mple.com"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsEmptyUrlValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Optional URL", urlTypeId, "site", "Site");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":""}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void persistsValidLowercaseColorValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Theme", colorTypeId, "color", "Color");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"#ff8800"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("#ff8800"));
+    }
+
+    @Test
+    void persistsValidUppercaseColorValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Theme Upper", colorTypeId, "color", "Color");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"#ABCDEF"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("#ABCDEF"));
+    }
+
+    @Test
+    void rejectsColorWithoutHash() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad Color 1", colorTypeId, "color", "Color");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"ff8800"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsColorWithShortHex() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad Color 2", colorTypeId, "color", "Color");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"#abc"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsColorWithNonHexCharacters() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad Color 3", colorTypeId, "color", "Color");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"#zzzzzz"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsEmptyColorValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Optional Color", colorTypeId, "color", "Color");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":""}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
     }
 
     @Test

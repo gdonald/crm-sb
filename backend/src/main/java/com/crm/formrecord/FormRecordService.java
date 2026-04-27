@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -24,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -119,6 +121,9 @@ public class FormRecordService {
         return toResponse(record, values, formFieldList);
     }
 
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    private static final Pattern COLOR_PATTERN = Pattern.compile("^#[0-9a-fA-F]{6}$");
+
     private static void validateValueForType(String typeName, String value) {
         if (value == null || value.isEmpty()) return;
         try {
@@ -126,9 +131,27 @@ public class FormRecordService {
                 case "date" -> LocalDate.parse(value);
                 case "time" -> LocalTime.parse(value);
                 case "datetime" -> LocalDateTime.parse(value);
+                case "email" -> {
+                    if (!EMAIL_PATTERN.matcher(value).matches()) {
+                        throw new ResponseStatusException(BAD_REQUEST, "invalid email value");
+                    }
+                }
+                case "url" -> {
+                    URI uri = URI.create(value);
+                    String scheme = uri.getScheme();
+                    if (!uri.isAbsolute() || uri.getHost() == null
+                        || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))) {
+                        throw new ResponseStatusException(BAD_REQUEST, "invalid url value");
+                    }
+                }
+                case "color" -> {
+                    if (!COLOR_PATTERN.matcher(value).matches()) {
+                        throw new ResponseStatusException(BAD_REQUEST, "invalid color value");
+                    }
+                }
                 default -> { /* no format constraint */ }
             }
-        } catch (DateTimeParseException e) {
+        } catch (DateTimeParseException | IllegalArgumentException e) {
             throw new ResponseStatusException(BAD_REQUEST, "invalid " + typeName + " value");
         }
     }

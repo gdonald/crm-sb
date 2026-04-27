@@ -164,6 +164,9 @@ describe('FormSubmitPage', () => {
     { typeName: 'date', inputType: 'date', value: '2026-04-27' },
     { typeName: 'time', inputType: 'time', value: '14:30' },
     { typeName: 'datetime', inputType: 'datetime-local', value: '2026-04-27T14:30' },
+    { typeName: 'email', inputType: 'email', value: 'jane@example.com' },
+    { typeName: 'url', inputType: 'url', value: 'https://example.com' },
+    { typeName: 'color', inputType: 'color', value: '#ff8800' },
   ])('renders a $typeName field as a $inputType input and submits the value', async ({ typeName, inputType, value }) => {
     fetchMock
       .mockResolvedValueOnce(formResponse({

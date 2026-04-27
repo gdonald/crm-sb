@@ -6,9 +6,9 @@ import { jsonResponse, renderWithProviders } from '../test-utils';
 
 const fetchMock = vi.fn();
 
-const formResponse = () => jsonResponse(200, {
+const formResponse = (overrides: { fields?: unknown[] } = {}) => jsonResponse(200, {
   id: 1, name: 'Contact Us', active: true, recordCount: 1,
-  fields: [],
+  fields: overrides.fields ?? [],
   createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
 });
 
@@ -92,6 +92,74 @@ describe('FormRecordDetailPage', () => {
       '/forms/1/records/100',
     );
     expect(await screen.findByText(/form record not found/i)).toBeInTheDocument();
+  });
+
+  it('renders a color swatch alongside the hex code for valid color values', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 7, fieldTypeName: 'color',
+          name: 'theme', label: 'Theme', placeholder: null, help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'theme', fieldLabel: 'Theme',
+          position: 0, value: '#ff8800',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('#ff8800')).toBeInTheDocument();
+    const swatch = screen.getByLabelText('Color swatch #ff8800');
+    expect(swatch).toBeInTheDocument();
+    expect(swatch).toHaveStyle({ backgroundColor: '#ff8800' });
+  });
+
+  it('does not render a swatch when the color value is malformed', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 7, fieldTypeName: 'color',
+          name: 'theme', label: 'Theme', placeholder: null, help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'theme', fieldLabel: 'Theme',
+          position: 0, value: 'not-a-color',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('not-a-color')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Color swatch/i)).not.toBeInTheDocument();
+  });
+
+  it('does not render a swatch for non-color fields with hex-like values', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 1, fieldTypeName: 'text',
+          name: 'note', label: 'Note', placeholder: null, help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'note', fieldLabel: 'Note',
+          position: 0, value: '#ff8800',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('#ff8800')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Color swatch/i)).not.toBeInTheDocument();
   });
 
   it('shows a spinner while loading', () => {
