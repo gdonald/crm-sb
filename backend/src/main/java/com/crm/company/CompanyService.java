@@ -14,25 +14,27 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 public class CompanyService {
 
     private final CompanyRepository repo;
+    private final CompanyWithContactsRepository readRepo;
     private final CurrentUser currentUser;
 
-    CompanyService(CompanyRepository repo, CurrentUser currentUser) {
+    CompanyService(CompanyRepository repo, CompanyWithContactsRepository readRepo, CurrentUser currentUser) {
         this.repo = repo;
+        this.readRepo = readRepo;
         this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
     public Page<CompanyResponse> list(String q, Pageable pageable) {
         Long tenantId = currentUser.tenantId();
-        Page<Company> page = (q == null || q.isBlank())
-            ? repo.findAllByTenantId(tenantId, pageable)
-            : repo.findAllByTenantIdAndNameContainingIgnoreCase(tenantId, q.trim(), pageable);
+        Page<CompanyWithContacts> page = (q == null || q.isBlank())
+            ? readRepo.findAllByTenantId(tenantId, pageable)
+            : readRepo.findAllByTenantIdAndNameContainingIgnoreCase(tenantId, q.trim(), pageable);
         return page.map(CompanyResponse::from);
     }
 
     @Transactional(readOnly = true)
     public CompanyResponse get(Long id) {
-        return CompanyResponse.from(loadOwned(id));
+        return CompanyResponse.from(loadWithContactsOwned(id));
     }
 
     @Transactional
@@ -41,18 +43,20 @@ public class CompanyService {
         if (repo.existsByTenantIdAndName(tenantId, req.name())) {
             throw new ResponseStatusException(CONFLICT, "company name already taken: " + req.name());
         }
-        Company c = new Company(tenantId, req.name());
-        return CompanyResponse.from(repo.save(c));
+        Company saved = repo.saveAndFlush(new Company(tenantId, req.name()));
+        return CompanyResponse.from(loadWithContactsOwned(saved.getId()));
     }
 
     @Transactional
     public CompanyResponse update(Long id, CompanyUpdateRequest req) {
-        Company c = loadOwned(id);
+        Company c = repo.findByIdAndTenantId(id, currentUser.tenantId())
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "company not found"));
         if (repo.existsByTenantIdAndNameAndIdNot(currentUser.tenantId(), req.name(), id)) {
             throw new ResponseStatusException(CONFLICT, "company name already taken: " + req.name());
         }
         c.setName(req.name());
-        return CompanyResponse.from(repo.save(c));
+        repo.saveAndFlush(c);
+        return CompanyResponse.from(loadWithContactsOwned(id));
     }
 
     @Transactional
@@ -63,8 +67,8 @@ public class CompanyService {
         }
     }
 
-    private Company loadOwned(Long id) {
-        return repo.findByIdAndTenantId(id, currentUser.tenantId())
+    private CompanyWithContacts loadWithContactsOwned(Long id) {
+        return readRepo.findByIdAndTenantId(id, currentUser.tenantId())
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "company not found"));
     }
 }

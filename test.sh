@@ -6,6 +6,15 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+if [ -z "${JAVA_HOME:-}" ] && [ -d /opt/homebrew/opt/openjdk@25 ]; then
+  export JAVA_HOME=/opt/homebrew/opt/openjdk@25
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+
+if [ -d /opt/homebrew/opt/node@25/bin ] && ! node --version 2>/dev/null | grep -q '^v25\.'; then
+  export PATH="/opt/homebrew/opt/node@25/bin:$PATH"
+fi
+
 TEST_DB="${TEST_DB:-crm_test}"
 
 echo "==> Ensuring '$TEST_DB' database exists on local Postgres"

@@ -26,12 +26,14 @@ export type SortDir = 'asc' | 'desc';
 
 export async function listUsers(
   q: string,
+  tenantId: number | null,
   page = 0,
   size = 20,
   sort: SortDir = 'asc',
 ): Promise<PagedModel<User>> {
   const params = new URLSearchParams({ page: String(page), size: String(size), sort: `email,${sort}` });
   if (q.trim()) params.set('q', q.trim());
+  if (tenantId != null) params.set('tenantId', String(tenantId));
   return api<PagedModel<User>>(`/api/v1/users?${params}`);
 }
 

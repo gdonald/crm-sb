@@ -6,14 +6,16 @@ public record CompanyResponse(
     Long id,
     String name,
     Instant createdAt,
-    Instant updatedAt
+    Instant updatedAt,
+    long contactCount
 ) {
-    public static CompanyResponse from(Company c) {
+    public static CompanyResponse from(CompanyWithContacts c) {
         return new CompanyResponse(
             c.getId(),
             c.getName(),
             c.getCreatedAt(),
-            c.getUpdatedAt()
+            c.getUpdatedAt(),
+            c.getContactCount()
         );
     }
 }

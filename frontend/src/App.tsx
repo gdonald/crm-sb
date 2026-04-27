@@ -16,9 +16,10 @@ import FormDetailPage from './forms/FormDetailPage';
 import FormSubmitPage from './forms/FormSubmitPage';
 import FormRecordsListPage from './forms/FormRecordsListPage';
 import FormRecordDetailPage from './forms/FormRecordDetailPage';
+import UsersListPage from './users/UsersListPage';
 
 function AppNavbar() {
-  const { session, isAuthenticated, isAdmin, logout } = useAuth();
+  const { session, isAuthenticated, isAdmin, canManageTenantUsers, logout } = useAuth();
   const navigate = useNavigate();
 
   function onLogout() {
@@ -36,6 +37,9 @@ function AppNavbar() {
               <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
               <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
               <Nav.Link as={Link} to="/forms">Forms</Nav.Link>
+              {canManageTenantUsers && (
+                <Nav.Link as={Link} to="/users">Users</Nav.Link>
+              )}
             </>
           )}
         </Nav>
@@ -92,6 +96,8 @@ export default function App() {
           <Route path="/forms/:id/submit" element={<ProtectedRoute><FormSubmitPage /></ProtectedRoute>} />
           <Route path="/forms/:id/records" element={<ProtectedRoute><FormRecordsListPage /></ProtectedRoute>} />
           <Route path="/forms/:id/records/:recordId" element={<ProtectedRoute><FormRecordDetailPage /></ProtectedRoute>} />
+
+          <Route path="/users" element={<ProtectedRoute><UsersListPage /></ProtectedRoute>} />
 
           <Route path="*" element={<HomeRedirect />} />
         </Routes>

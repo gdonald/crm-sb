@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Container, Form, InputGroup, Modal, Spinner, Table } from 'react-bootstrap';
+import { Alert, Button, Container, Form, Modal, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -80,15 +80,13 @@ export default function CompaniesListPage() {
         ><i className="bi bi-plus-lg me-1"></i>New</Button>
       </div>
 
-      <InputGroup className="mb-3">
-        <InputGroup.Text><i className="bi bi-search"></i></InputGroup.Text>
-        <Form.Control
-          aria-label="Search"
-          placeholder="Search by name…"
-          value={pendingQ}
-          onChange={(e) => setPendingQ(e.target.value)}
-        />
-      </InputGroup>
+      <Form.Control
+        aria-label="Search"
+        placeholder="Search by name…"
+        value={pendingQ}
+        onChange={(e) => setPendingQ(e.target.value)}
+        className="mb-3"
+      />
 
       {query.isLoading && <Spinner animation="border" />}
       {query.isError && <Alert variant="danger">{(query.error as Error).message}</Alert>}
@@ -98,16 +96,18 @@ export default function CompaniesListPage() {
           <thead>
             <tr>
               <SortHeader label="Name" sortDir={sortDir} onClick={toggleSort} />
+              <th>Contacts</th>
               <th className="text-end" style={{ width: 1 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {companies.length === 0 && (
-              <tr><td colSpan={2} className="text-center text-muted">No companies yet.</td></tr>
+              <tr><td colSpan={3} className="text-center text-muted">No companies yet.</td></tr>
             )}
             {companies.map((c) => (
               <tr key={c.id}>
                 <td><Link to={`/companies/${c.id}`}>{c.name}</Link></td>
+                <td>{c.contactCount}</td>
                 <td className="text-end text-nowrap">
                   <Button
                     size="sm"
@@ -125,7 +125,7 @@ export default function CompaniesListPage() {
             ))}
             {query.hasNextPage && (
               <tr ref={sentinelRef} data-testid="companies-scroll-sentinel">
-                <td colSpan={2} className="text-center text-muted py-3">
+                <td colSpan={3} className="text-center text-muted py-3">
                   {query.isFetchingNextPage
                     ? <Spinner animation="border" size="sm" />
                     : 'Scroll for more…'}

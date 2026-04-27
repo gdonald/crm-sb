@@ -7,6 +7,7 @@ interface AuthContextValue {
   session: Session | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  canManageTenantUsers: boolean;
   setSession: (s: Session) => void;
   logout: () => void;
 }
@@ -30,6 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     isAuthenticated: session !== null,
     isAdmin: session?.roles?.includes('Admin') ?? false,
+    canManageTenantUsers:
+      (session?.roles?.includes('Admin') ?? false) ||
+      (session?.roles?.includes('Owner') ?? false),
     setSession,
     logout,
   }), [session, setSession, logout]);

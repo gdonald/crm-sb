@@ -31,9 +31,10 @@ class UserController {
     @GetMapping
     Page<UserResponse> list(
         @RequestParam(required = false) String q,
+        @RequestParam(required = false) Long tenantId,
         @PageableDefault(size = 20) Pageable pageable
     ) {
-        return service.list(q, pageable);
+        return service.list(q, tenantId, pageable);
     }
 
     @GetMapping("/{id}")

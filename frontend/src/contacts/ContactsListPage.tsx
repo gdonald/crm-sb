@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Container, Form, InputGroup, Modal, Spinner, Table } from 'react-bootstrap';
+import { Alert, Button, Container, Form, Modal, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useController, useForm } from 'react-hook-form';
@@ -115,15 +115,12 @@ export default function ContactsListPage() {
 
       <div className="row g-2 mb-3">
         <div className="col-md-8">
-          <InputGroup>
-            <InputGroup.Text><i className="bi bi-search"></i></InputGroup.Text>
-            <Form.Control
-              aria-label="Search"
-              placeholder="Search by name or email…"
-              value={pendingQ}
-              onChange={(e) => setPendingQ(e.target.value)}
-            />
-          </InputGroup>
+          <Form.Control
+            aria-label="Search"
+            placeholder="Search by name or email…"
+            value={pendingQ}
+            onChange={(e) => setPendingQ(e.target.value)}
+          />
         </div>
         <div className="col-md-4">
           <Typeahead

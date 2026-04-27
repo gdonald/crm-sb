@@ -33,10 +33,18 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public Page<UserResponse> list(String q, Pageable pageable) {
-        Page<User> page = (q == null || q.isBlank())
-            ? repo.findAll(pageable)
-            : repo.findAllByEmailContainingIgnoreCase(q.trim(), pageable);
+    public Page<UserResponse> list(String q, Long tenantId, Pageable pageable) {
+        String trimmed = (q == null || q.isBlank()) ? null : q.trim();
+        Page<User> page;
+        if (tenantId != null) {
+            page = trimmed != null
+                ? repo.findAllByTenantIdAndEmailContainingIgnoreCase(tenantId, trimmed, pageable)
+                : repo.findAllByTenantId(tenantId, pageable);
+        } else {
+            page = trimmed != null
+                ? repo.findAllByEmailContainingIgnoreCase(trimmed, pageable)
+                : repo.findAll(pageable);
+        }
         Map<Long, String> tenantNames = tenantNamesFor(page.getContent());
         return page.map(u -> UserResponse.from(u, tenantNames.get(u.getTenantId())));
     }

@@ -6,6 +6,7 @@ export interface Company {
   name: string;
   createdAt: string;
   updatedAt: string;
+  contactCount: number;
 }
 
 export interface CompanyInput {

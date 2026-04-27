@@ -374,6 +374,33 @@ describe('UsersListPage', () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
   });
 
+  it('refetches the user list with tenantId when a tenant is picked from the page filter', async () => {
+    fetchMock
+      .mockResolvedValueOnce(pagedUsers([
+        { id: 1, tenantId: 1, email: 'a@x.test' },
+        { id: 2, tenantId: 2, email: 'b@x.test' },
+      ]))
+      .mockResolvedValueOnce(tenantsLookup([{ id: 1, name: 'Acme' }, { id: 2, name: 'Globex' }]))
+      .mockResolvedValueOnce(pagedUsers([{ id: 1, tenantId: 1, email: 'a@x.test' }]));
+    renderList();
+    await screen.findByText('a@x.test');
+
+    const filterInput = screen.getByPlaceholderText(/filter by tenant/i);
+    fireEvent.focus(filterInput);
+    fireEvent.click(await screen.findByRole('option', { name: 'Acme' }));
+
+    await waitFor(() => {
+      const last = String(fetchMock.mock.calls.at(-1)?.[0] ?? '');
+      expect(last).toContain('tenantId=1');
+    });
+
+    fireEvent.change(filterInput, { target: { value: '' } });
+    await waitFor(() => {
+      const last = String(fetchMock.mock.calls.at(-1)?.[0] ?? '');
+      expect(last).not.toContain('tenantId=');
+    });
+  });
+
   it('clears the typeahead selection back to no tenant when the user removes it', async () => {
     fetchMock
       .mockResolvedValueOnce(pagedUsers([]))

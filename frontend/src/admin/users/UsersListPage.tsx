@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Container, Form, InputGroup, Modal, Spinner, Table } from 'react-bootstrap';
+import { Alert, Button, Col, Container, Form, Modal, Row, Spinner, Table } from 'react-bootstrap';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useController } from 'react-hook-form';
 import type { ControllerRenderProps } from 'react-hook-form';
@@ -50,6 +50,7 @@ type ModalState =
 export default function UsersListPage() {
   const [pendingQ, setPendingQ] = useState('');
   const [q, setQ] = useState('');
+  const [tenantFilter, setTenantFilter] = useState<Tenant | null>(null);
   const [sort, setSort] = useState<SortDir>('asc');
   const [modal, setModal] = useState<ModalState>({ kind: 'closed' });
   const sentinelRef = useRef<HTMLTableRowElement | null>(null);
@@ -61,13 +62,23 @@ export default function UsersListPage() {
     return () => clearTimeout(id);
   }, [pendingQ]);
 
+  const tenantId = tenantFilter?.id ?? null;
+
   const query = useInfiniteQuery({
-    queryKey: ['users', { q, sort }],
+    queryKey: ['users', { q, tenantId, sort }],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => listUsers(q, pageParam, PAGE_SIZE, sort),
+    queryFn: ({ pageParam }) => listUsers(q, tenantId, pageParam, PAGE_SIZE, sort),
     getNextPageParam: (last) =>
       last.page.number + 1 < last.page.totalPages ? last.page.number + 1 : undefined,
   });
+
+  const [tenantOptionsEnabled, setTenantOptionsEnabled] = useState(false);
+  const tenantOptionsQuery = useQuery({
+    queryKey: ['tenants-lookup'],
+    queryFn: () => listTenants('', 0, 200),
+    enabled: tenantOptionsEnabled,
+  });
+  const tenantOptions = tenantOptionsQuery.data?.content ?? [];
 
   const users = useMemo(
     () => query.data?.pages.flatMap((p) => p.content) ?? [],
@@ -101,15 +112,35 @@ export default function UsersListPage() {
         ><i className="bi bi-plus-lg me-1"></i>New</Button>
       </div>
 
-      <InputGroup className="mb-3">
-        <InputGroup.Text><i className="bi bi-search"></i></InputGroup.Text>
-        <Form.Control
-          aria-label="Search"
-          placeholder="Search by email…"
-          value={pendingQ}
-          onChange={(e) => setPendingQ(e.target.value)}
-        />
-      </InputGroup>
+      <Row className="mb-3 g-2">
+        <Col md={6}>
+          <Form.Group controlId="users-email-filter">
+            <Form.Label>Email</Form.Label>
+            <Form.Control
+              aria-label="Search"
+              placeholder="Search by email…"
+              value={pendingQ}
+              onChange={(e) => setPendingQ(e.target.value)}
+            />
+          </Form.Group>
+        </Col>
+        <Col md={6}>
+          <Form.Group controlId="users-tenant-filter">
+            <Form.Label>Tenant</Form.Label>
+            <Typeahead
+              id="users-tenant-filter-typeahead"
+              inputProps={{ id: 'users-tenant-filter' }}
+              options={tenantOptions}
+              labelKey="name"
+              placeholder="Filter by tenant…"
+              isLoading={tenantOptionsQuery.isFetching}
+              selected={tenantFilter ? [tenantFilter] : []}
+              onChange={(picks) => setTenantFilter((picks[0] as Tenant | undefined) ?? null)}
+              onFocus={() => setTenantOptionsEnabled(true)}
+            />
+          </Form.Group>
+        </Col>
+      </Row>
 
       {query.isLoading && <Spinner animation="border" />}
       {query.isError && <Alert variant="danger">{(query.error as Error).message}</Alert>}

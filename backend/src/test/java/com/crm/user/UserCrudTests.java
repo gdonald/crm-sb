@@ -106,6 +106,43 @@ class UserCrudTests extends IntegrationTestBase {
     }
 
     @Test
+    void listFiltersByTenantId() throws Exception {
+        String token = signupAndGetToken();
+        long tenantA = tenants.save(new Tenant("Filter A " + UUID.randomUUID())).getId();
+        long tenantB = tenants.save(new Tenant("Filter B " + UUID.randomUUID())).getId();
+        createUser(token, tenantA, "filter-a-1-" + UUID.randomUUID() + "@x.test");
+        createUser(token, tenantA, "filter-a-2-" + UUID.randomUUID() + "@x.test");
+        createUser(token, tenantB, "filter-b-" + UUID.randomUUID() + "@x.test");
+
+        MvcResult res = mvc.perform(authed(get("/api/v1/users").param("tenantId", String.valueOf(tenantA)), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[*].id", hasSize(2)))
+            .andReturn();
+        JsonNode page = json.readTree(res.getResponse().getContentAsString());
+        for (JsonNode entry : page.get("content")) {
+            assertThat(entry.get("tenantId").asLong()).isEqualTo(tenantA);
+        }
+    }
+
+    @Test
+    void listCombinesTenantIdAndEmailSearch() throws Exception {
+        String token = signupAndGetToken();
+        long tenantA = tenants.save(new Tenant("Combo A " + UUID.randomUUID())).getId();
+        long tenantB = tenants.save(new Tenant("Combo B " + UUID.randomUUID())).getId();
+        String tag = "combo-" + UUID.randomUUID();
+        createUser(token, tenantA, tag + "-keep@x.test");
+        createUser(token, tenantA, "drop-" + UUID.randomUUID() + "@x.test");
+        createUser(token, tenantB, tag + "-other@x.test");
+
+        mvc.perform(authed(get("/api/v1/users")
+                .param("tenantId", String.valueOf(tenantA))
+                .param("q", tag), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[*].id", hasSize(1)))
+            .andExpect(jsonPath("$.content[0].tenantId").value(tenantA));
+    }
+
+    @Test
     void createRejectsDuplicateEmail() throws Exception {
         String token = signupAndGetToken();
         long tenantId = tenants.save(new Tenant("Dup Co " + UUID.randomUUID())).getId();

@@ -138,6 +138,7 @@
 						<exclude>com/crm/company/CompanyCreateRequest.class</exclude>
 						<exclude>com/crm/company/CompanyResponse.class</exclude>
 						<exclude>com/crm/company/CompanyUpdateRequest.class</exclude>
+						<exclude>com/crm/company/CompanyWithContacts.class</exclude>
 						<exclude>com/crm/contact/Contact.class</exclude>
 						<exclude>com/crm/contact/ContactCreateRequest.class</exclude>
 						<exclude>com/crm/contact/ContactResponse.class</exclude>
