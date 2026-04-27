@@ -16,16 +16,16 @@ describe('companies API client', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('listCompanies omits q when empty and uses default page/size', async () => {
+  it('listCompanies omits q when empty and uses default page/size and sort', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } }));
     await listCompanies('');
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/companies?page=0&size=20');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/companies?page=0&size=20&sort=name%2Casc');
   });
 
-  it('listCompanies includes q when provided and trims whitespace', async () => {
+  it('listCompanies includes q, sort column and direction when provided and trims whitespace', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { content: [], page: { size: 20, number: 1, totalElements: 0, totalPages: 0 } }));
-    await listCompanies('  acme  ', 1, 5);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/companies?page=1&size=5&q=acme');
+    await listCompanies('  acme  ', 1, 5, 'name', 'desc');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/companies?page=1&size=5&sort=name%2Cdesc&q=acme');
   });
 
   it('getCompany hits the by-id endpoint', async () => {

@@ -34,15 +34,26 @@ export interface ContactUpdateInput extends ContactCreateInput {
   companyId: number;
 }
 
+export type SortDir = 'asc' | 'desc';
+export type SortColumn = 'firstName' | 'email' | 'company.name';
+
 async function pagedNormalize(promise: Promise<PagedModel<RawContact>>): Promise<PagedModel<Contact>> {
   const raw = await promise;
   return { ...raw, content: raw.content.map(normalize) };
 }
 
-export function listContacts(params: { q?: string; companyId?: number; page?: number; size?: number }): Promise<PagedModel<Contact>> {
+export function listContacts(params: {
+  q?: string;
+  companyId?: number;
+  page?: number;
+  size?: number;
+  sortColumn?: SortColumn;
+  sortDir?: SortDir;
+}): Promise<PagedModel<Contact>> {
   const sp = new URLSearchParams({
     page: String(params.page ?? 0),
     size: String(params.size ?? 20),
+    sort: `${params.sortColumn ?? 'firstName'},${params.sortDir ?? 'asc'}`,
   });
   if (params.q?.trim()) sp.set('q', params.q.trim());
   if (params.companyId) sp.set('companyId', String(params.companyId));

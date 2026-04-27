@@ -44,7 +44,7 @@ function AppNavbar() {
             <NavDropdown title={session.email} align="end">
               {isAdmin && (
                 <>
-                  <NavDropdown.Item href="/admin"><i className="bi bi-shield-lock me-1"></i>Admin</NavDropdown.Item>
+                  <NavDropdown.Item href="/admin" target="_blank" rel="noopener noreferrer"><i className="bi bi-shield-lock me-1"></i>Admin</NavDropdown.Item>
                   <NavDropdown.Divider />
                 </>
               )}

@@ -26,13 +26,13 @@ describe('contacts API client', () => {
   it('listContacts uses defaults and omits filters when empty', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } }));
     await listContacts({});
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/contacts?page=0&size=20');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/contacts?page=0&size=20&sort=firstName%2Casc');
   });
 
-  it('listContacts includes q and companyId filters', async () => {
+  it('listContacts includes q, companyId, and sort by company name when provided', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } }));
-    await listContacts({ q: 'ada', companyId: 5, page: 2, size: 10 });
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/contacts?page=2&size=10&q=ada&companyId=5');
+    await listContacts({ q: 'ada', companyId: 5, page: 2, size: 10, sortColumn: 'company.name', sortDir: 'desc' });
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/contacts?page=2&size=10&sort=company.name%2Cdesc&q=ada&companyId=5');
   });
 
   it('listContactsForCompany hits the company-scoped path', async () => {

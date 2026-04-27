@@ -92,6 +92,26 @@ class ContactCrudTests extends IntegrationTestBase {
     }
 
     @Test
+    void tenantWideListSortsByJoinedCompanyName() throws Exception {
+        String token = signupAndGetToken();
+        long acme = createCompany(token, "Acme");
+        long zappa = createCompany(token, "Zappa");
+
+        createContact(token, zappa, "Zelda", "Z", "z@x.test");
+        createContact(token, acme, "Ada", "A", "a@x.test");
+
+        mvc.perform(authed(get("/api/v1/contacts").param("sort", "company.name,asc"), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].firstName").value("Ada"))
+            .andExpect(jsonPath("$.content[1].firstName").value("Zelda"));
+
+        mvc.perform(authed(get("/api/v1/contacts").param("sort", "company.name,desc"), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].firstName").value("Zelda"))
+            .andExpect(jsonPath("$.content[1].firstName").value("Ada"));
+    }
+
+    @Test
     void tenantWideListTreatsBlankQAsNoFilter() throws Exception {
         String token = signupAndGetToken();
         long acme = createCompany(token, "Acme");

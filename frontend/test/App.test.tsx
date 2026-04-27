@@ -102,11 +102,13 @@ describe('App (authenticated, admin)', () => {
     writeSession(adminSession);
   });
 
-  it('user dropdown shows an Admin link that points at /admin (full-page nav)', () => {
+  it('user dropdown shows an Admin link that points at /admin and opens in a new window', () => {
     renderApp('/login');
     fireEvent.click(screen.getByText(/admin@aol\.com/));
     const adminLink = screen.getByRole('link', { name: /^Admin$/ });
     expect(adminLink).toBeInTheDocument();
     expect(adminLink).toHaveAttribute('href', '/admin');
+    expect(adminLink).toHaveAttribute('target', '_blank');
+    expect(adminLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 });

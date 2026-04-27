@@ -12,8 +12,17 @@ export interface CompanyInput {
   name: string;
 }
 
-export async function listCompanies(q: string, page = 0, size = 20): Promise<PagedModel<Company>> {
-  const params = new URLSearchParams({ page: String(page), size: String(size) });
+export type SortDir = 'asc' | 'desc';
+export type SortColumn = 'name';
+
+export async function listCompanies(
+  q: string,
+  page = 0,
+  size = 20,
+  sortColumn: SortColumn = 'name',
+  sortDir: SortDir = 'asc',
+): Promise<PagedModel<Company>> {
+  const params = new URLSearchParams({ page: String(page), size: String(size), sort: `${sortColumn},${sortDir}` });
   if (q.trim()) params.set('q', q.trim());
   return api<PagedModel<Company>>(`/api/v1/companies?${params}`);
 }
