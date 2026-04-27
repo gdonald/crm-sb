@@ -1,5 +1,6 @@
 package com.crm.user;
 
+import com.crm.auth.CurrentUser;
 import com.crm.tenant.Tenant;
 import com.crm.tenant.TenantRepository;
 import org.springframework.data.domain.Page;
@@ -25,11 +26,13 @@ public class UserService {
     private final UserRepository repo;
     private final TenantRepository tenants;
     private final PasswordEncoder passwords;
+    private final CurrentUser currentUser;
 
-    UserService(UserRepository repo, TenantRepository tenants, PasswordEncoder passwords) {
+    UserService(UserRepository repo, TenantRepository tenants, PasswordEncoder passwords, CurrentUser currentUser) {
         this.repo = repo;
         this.tenants = tenants;
         this.passwords = passwords;
+        this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
@@ -87,6 +90,9 @@ public class UserService {
 
     @Transactional
     public void delete(Long id) {
+        if (id.equals(currentUser.userId())) {
+            throw new ResponseStatusException(BAD_REQUEST, "cannot delete your own account");
+        }
         if (!repo.existsById(id)) {
             throw new ResponseStatusException(NOT_FOUND, "user not found");
         }

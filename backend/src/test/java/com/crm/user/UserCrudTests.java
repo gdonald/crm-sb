@@ -285,6 +285,24 @@ class UserCrudTests extends IntegrationTestBase {
     }
 
     @Test
+    void deleteRejectsDeletingOwnAccount() throws Exception {
+        MvcResult signup = mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"tenantName":"Self Co %s","email":"self-%s@x.test","password":"hunter2hunter2"}
+                    """.formatted(UUID.randomUUID(), UUID.randomUUID())))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode tree = json.readTree(signup.getResponse().getContentAsString());
+        String token = tree.get("token").asString();
+        long ownId = tree.get("userId").asLong();
+
+        mvc.perform(authed(delete("/api/v1/users/" + ownId), token))
+            .andExpect(status().isBadRequest());
+        assertThat(users.findById(ownId)).isPresent();
+    }
+
+    @Test
     void requiresAuthentication() throws Exception {
         mvc.perform(get("/api/v1/users")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/users")
