@@ -24,11 +24,15 @@ class FormRecordApiTests extends IntegrationTestBase {
     @Autowired FieldTypeRepository fieldTypes;
 
     private Long textTypeId;
+    private Long checkboxTypeId;
 
     @BeforeEach
     void ensureTextFieldType() {
         textTypeId = fieldTypes.findByName("text")
             .orElseGet(() -> fieldTypes.save(new FieldType("text")))
+            .getId();
+        checkboxTypeId = fieldTypes.findByName("checkbox")
+            .orElseGet(() -> fieldTypes.save(new FieldType("checkbox")))
             .getId();
     }
 
@@ -249,6 +253,48 @@ class FormRecordApiTests extends IntegrationTestBase {
         mvc.perform(authed(get("/api/v1/forms/" + formId), token))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.recordCount").value(3));
+    }
+
+    @Test
+    void persistsCheckboxValueAsBooleanString() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneCheckboxField(token, "Subscribe Form");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"true"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values", hasSize(1)))
+            .andExpect(jsonPath("$.values[0].fieldName").value("subscribe"))
+            .andExpect(jsonPath("$.values[0].value").value("true"));
+    }
+
+    @Test
+    void formDetailsExposesCheckboxFieldType() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneCheckboxField(token, "Checkbox Form");
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.fields", hasSize(1)))
+            .andExpect(jsonPath("$.fields[0].fieldTypeName").value("checkbox"))
+            .andExpect(jsonPath("$.fields[0].name").value("subscribe"))
+            .andExpect(jsonPath("$.fields[0].label").value("Subscribe"));
+    }
+
+    private long createFormWithOneCheckboxField(String token, String name) throws Exception {
+        String body = """
+            {"name":"%s","fields":[{"fieldTypeId":%d,"name":"subscribe","label":"Subscribe"}]}
+            """.formatted(name, checkboxTypeId);
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
     }
 
     private MvcResult submitValue(String token, long formId, long fieldId, String value) throws Exception {

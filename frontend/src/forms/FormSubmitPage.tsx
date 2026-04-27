@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { getForm, submitForm } from './api';
 
-type FieldValues = Record<string, string>;
+type FieldValues = Record<string, string | boolean>;
 
 export default function FormSubmitPage() {
   const { id } = useParams<{ id: string }>();
@@ -21,15 +21,21 @@ export default function FormSubmitPage() {
 
   useEffect(() => {
     if (formQuery.data) {
-      reset(Object.fromEntries(formQuery.data.fields.map((f) => [String(f.id), ''])));
+      reset(Object.fromEntries(formQuery.data.fields.map((f) => [
+        String(f.id),
+        f.fieldTypeName === 'checkbox' ? false : '',
+      ])));
     }
   }, [formQuery.data, reset]);
 
   const mutation = useMutation({
-    mutationFn: (values: FieldValues) => submitForm(formId, formQuery.data!.fields.map((f) => ({
-      formFieldId: f.id,
-      value: values[String(f.id)],
-    }))),
+    mutationFn: (values: FieldValues) => submitForm(formId, formQuery.data!.fields.map((f) => {
+      const raw = values[String(f.id)];
+      return {
+        formFieldId: f.id,
+        value: typeof raw === 'boolean' ? String(raw) : raw,
+      };
+    })),
     onSuccess: () => setSubmitted(true),
   });
 
@@ -66,12 +72,22 @@ export default function FormSubmitPage() {
             <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
               {f.fields.map((field) => (
                 <Form.Group key={field.id} className="mb-3" controlId={`submit-field-${field.id}`}>
-                  <Form.Label>{field.label}</Form.Label>
-                  <Form.Control
-                    placeholder={field.placeholder || undefined}
-                    maxLength={255}
-                    {...register(String(field.id))}
-                  />
+                  {field.fieldTypeName === 'checkbox' ? (
+                    <Form.Check
+                      type="checkbox"
+                      label={field.label}
+                      {...register(String(field.id))}
+                    />
+                  ) : (
+                    <>
+                      <Form.Label>{field.label}</Form.Label>
+                      <Form.Control
+                        placeholder={field.placeholder || undefined}
+                        maxLength={255}
+                        {...register(String(field.id))}
+                      />
+                    </>
+                  )}
                   {field.help && <Form.Text className="text-muted">{field.help}</Form.Text>}
                 </Form.Group>
               ))}

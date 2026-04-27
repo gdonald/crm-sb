@@ -127,4 +127,62 @@ describe('FormSubmitPage', () => {
     const input = await screen.findByLabelText('A');
     expect(input).not.toHaveAttribute('placeholder');
   });
+
+  it('renders a checkbox field as a checkbox input and submits "true"/"false"', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 11, fieldTypeId: 3, fieldTypeName: 'checkbox',
+          name: 'subscribe', label: 'Subscribe to newsletter',
+          placeholder: null, help: 'Optional', position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 60, formFieldId: 11, value: 'true' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const checkbox = await screen.findByLabelText('Subscribe to newsletter');
+    expect(checkbox).toHaveAttribute('type', 'checkbox');
+    expect(checkbox).not.toBeChecked();
+
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 11, value: 'true' }],
+    });
+  });
+
+  it('submits "false" for an unchecked checkbox field', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 12, fieldTypeId: 3, fieldTypeName: 'checkbox',
+          name: 'agree', label: 'I agree',
+          placeholder: null, help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 61, formFieldId: 12, value: 'false' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    await screen.findByLabelText('I agree');
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 12, value: 'false' }],
+    });
+  });
 });

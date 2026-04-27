@@ -52,6 +52,23 @@ class DevDataSeeder implements CommandLineRunner {
     static final String EXTRA_USER_PASSWORD = "changeme";
     static final long FAKER_SEED = 42L;
 
+    static final List<String> FIELD_TYPE_NAMES = List.of(
+        "text",
+        "textarea",
+        "checkbox",
+        "checkboxes",
+        "select",
+        "radio",
+        "date",
+        "time",
+        "datetime",
+        "number",
+        "color",
+        "range",
+        "email",
+        "url"
+    );
+
     private final TenantRepository tenants;
     private final UserRepository users;
     private final CompanyRepository companies;
@@ -84,8 +101,10 @@ class DevDataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (!fieldTypes.existsByName("text")) {
-            fieldTypes.save(new FieldType("text"));
+        for (String name : FIELD_TYPE_NAMES) {
+            if (!fieldTypes.existsByName(name)) {
+                fieldTypes.save(new FieldType(name));
+            }
         }
 
         Role adminRole = roles.findByName(ROLE_ADMIN).orElseGet(() -> roles.save(new Role(ROLE_ADMIN)));

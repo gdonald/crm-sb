@@ -55,10 +55,12 @@ class DevDataSeederTests {
     }
 
     @Test
-    void seederSeedsTextFieldType() {
+    void seederSeedsAllFieldTypes() {
         seeder.run();
 
-        assertThat(fieldTypes.findByName("text")).isPresent();
+        for (String name : DevDataSeeder.FIELD_TYPE_NAMES) {
+            assertThat(fieldTypes.findByName(name)).as("field type '%s'", name).isPresent();
+        }
     }
 
     @Test
@@ -93,7 +95,7 @@ class DevDataSeederTests {
         assertThat(tenants.count()).isEqualTo(tenantCountAfterFirst);
         assertThat(companies.count()).isEqualTo(companyCountAfterFirst);
         assertThat(contacts.count()).isEqualTo(contactCountAfterFirst);
-        assertThat(fieldTypes.count()).isEqualTo(1);
+        assertThat(fieldTypes.count()).isEqualTo(DevDataSeeder.FIELD_TYPE_NAMES.size());
         assertThat(roles.count()).isEqualTo(2);
         assertThat(userRoles.count()).isEqualTo(1);
     }
