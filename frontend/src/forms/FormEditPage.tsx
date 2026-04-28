@@ -306,8 +306,14 @@ function OptionEditor({ form, field, onChanged }: { form: CrmForm; field: FormFi
           onChange={(e) => setAdding(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); submitAdd(); } }}
         />
-        <Button size="sm" variant="primary" onClick={submitAdd} disabled={add.isPending || !adding.trim()}>
-          <i className="bi bi-plus-lg me-1"></i>Add
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={submitAdd}
+          disabled={add.isPending || !adding.trim()}
+          aria-label="Add option"
+        >
+          <i className="bi bi-plus-lg"></i>
         </Button>
       </div>
       {add.isError && <Alert variant="danger" className="mt-2">{(add.error as Error).message}</Alert>}
@@ -415,8 +421,14 @@ function AddField({ form, fieldTypes, onAdded }: { form: CrmForm; fieldTypes: Fi
           </Col>
         </Row>
         {add.isError && <Alert variant="danger">{(add.error as Error).message}</Alert>}
-        <Button size="sm" variant="primary" disabled={!canSubmit || add.isPending} onClick={() => add.mutate()}>
-          <i className="bi bi-plus-lg me-1"></i>{add.isPending ? 'Adding…' : 'Add field'}
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={!canSubmit || add.isPending}
+          onClick={() => add.mutate()}
+          aria-label="Add field"
+        >
+          <i className="bi bi-plus-lg"></i>
         </Button>
       </Card.Body>
     </Card>

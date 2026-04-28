@@ -127,6 +127,8 @@
 				<version>0.8.13</version>
 				<configuration>
 					<excludes>
+						<!-- Local-development seed data: not part of the application's runtime behavior. -->
+						<exclude>com/crm/dev/*</exclude>
 						<!-- Record DTOs and JPA entities: only auto-generated accessors / equals / hashCode / toString -->
 						<exclude>com/crm/auth/AuthResponse.class</exclude>
 						<exclude>com/crm/auth/JwtProperties.class</exclude>

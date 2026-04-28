@@ -466,7 +466,7 @@ describe('FormEditPage', () => {
     renderEdit();
     const newOptionInput = await screen.findByPlaceholderText(/new option/i);
     fireEvent.change(newOptionInput, { target: { value: 'Red' } });
-    fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^add option$/i }));
 
     await waitFor(() => {
       const post = fetchMock.mock.calls.find((c) => c[0] === '/api/v1/forms/1/fields/9/options' && c[1]?.method === 'POST');
@@ -500,7 +500,7 @@ describe('FormEditPage', () => {
       .mockResolvedValueOnce(fieldTypesResponse());
     renderEdit();
     await screen.findByPlaceholderText(/new option/i);
-    expect(screen.getByRole('button', { name: /^add$/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^add option$/i })).toBeDisabled();
   });
 
   it('does nothing when Enter is pressed with a blank option name', async () => {
@@ -540,7 +540,7 @@ describe('FormEditPage', () => {
     expect(await screen.findByText(/field save failed/i)).toBeInTheDocument();
   });
 
-  it('shows "Adding…" while the add-field mutation is pending', async () => {
+  it('disables the add-field button while the add-field mutation is pending', async () => {
     fetchMock
       .mockResolvedValueOnce(formResponse())
       .mockResolvedValueOnce(fieldTypesResponse())
@@ -550,7 +550,9 @@ describe('FormEditPage', () => {
     fireEvent.change(screen.getByLabelText(/^name$/i, { selector: '#add-field-name' }), { target: { value: 'a' } });
     fireEvent.change(screen.getByLabelText(/^label$/i, { selector: '#add-field-label' }), { target: { value: 'A' } });
     fireEvent.click(screen.getByRole('button', { name: /^add field$/i }));
-    expect(await screen.findByRole('button', { name: /adding/i })).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^add field$/i })).toBeDisabled();
+    });
   });
 
   it('still renders the add panel when no field types are available', async () => {
@@ -572,7 +574,7 @@ describe('FormEditPage', () => {
       .mockResolvedValueOnce(jsonResponse(500, { message: 'option failed' }));
     renderEdit();
     fireEvent.change(await screen.findByPlaceholderText(/new option/i), { target: { value: 'X' } });
-    fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^add option$/i }));
     expect(await screen.findByText(/option failed/i)).toBeInTheDocument();
   });
 
@@ -794,7 +796,7 @@ describe('FormEditPage', () => {
     renderEdit();
     const newOptionInput = await screen.findByPlaceholderText(/new option/i);
     fireEvent.change(newOptionInput, { target: { value: 'Cheese' } });
-    fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^add option$/i }));
 
     await waitFor(() => {
       const post = fetchMock.mock.calls.find((c) => c[0] === '/api/v1/forms/1/fields/9/options' && c[1]?.method === 'POST');
