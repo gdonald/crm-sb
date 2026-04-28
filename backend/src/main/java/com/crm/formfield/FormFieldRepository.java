@@ -7,5 +7,6 @@ import java.util.Optional;
 
 public interface FormFieldRepository extends JpaRepository<FormField, Long> {
     Optional<FormField> findByIdAndTenantId(Long id, Long tenantId);
+    Optional<FormField> findByIdAndFormIdAndTenantId(Long id, Long formId, Long tenantId);
     List<FormField> findAllByFormIdOrderByPositionAsc(Long formId);
 }

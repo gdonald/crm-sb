@@ -1,7 +1,7 @@
-import { Alert, Button, Card, Container, Spinner, Table } from 'react-bootstrap';
+import { Alert, Badge, Button, Card, Container, Spinner, Table } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteForm, getForm } from './api';
+import { deleteForm, getForm, updateForm } from './api';
 
 export default function FormDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +22,14 @@ export default function FormDetailPage() {
     },
   });
 
+  const toggleActive = useMutation({
+    mutationFn: (next: boolean) => updateForm(formId, { active: next }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['form', formId] });
+      qc.invalidateQueries({ queryKey: ['forms'] });
+    },
+  });
+
   if (form.isError) return <Container className="mt-4"><Alert variant="danger">{(form.error as Error).message}</Alert></Container>;
   if (form.isLoading || !form.data) return <Container className="mt-4"><Spinner animation="border" /></Container>;
 
@@ -30,25 +38,51 @@ export default function FormDetailPage() {
   return (
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-start mb-3">
-        <h1 className="h3"><i className="bi bi-ui-checks me-2"></i>{f.name}</h1>
-        <Button
-          size="sm"
-          variant="danger"
-          onClick={() => {
-            if (confirm(`Delete ${f.name}? This will remove its fields too.`)) removeForm.mutate();
-          }}
-          disabled={removeForm.isPending}
-        >
-          <i className="bi bi-trash me-1"></i>
-          {removeForm.isPending ? 'Deleting…' : 'Delete'}
-        </Button>
+        <h1 className="h3">
+          <i className="bi bi-ui-checks me-2"></i>{f.name}
+          {' '}
+          <Badge bg={f.active ? 'success' : 'secondary'} className="align-middle">
+            {f.active ? 'Active' : 'Inactive'}
+          </Badge>
+        </h1>
+        <div className="d-flex gap-2">
+          {!f.active && (
+            <Link to={`/forms/${f.id}/edit`} className="btn btn-sm btn-primary">
+              <i className="bi bi-pencil-square me-1"></i>Edit
+            </Link>
+          )}
+          <Button
+            size="sm"
+            variant={f.active ? 'warning' : 'success'}
+            disabled={toggleActive.isPending}
+            onClick={() => toggleActive.mutate(!f.active)}
+          >
+            <i className={`bi ${f.active ? 'bi-pause-circle' : 'bi-play-circle'} me-1`}></i>
+            {f.active ? 'Deactivate' : 'Activate'}
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => {
+              if (confirm(`Delete ${f.name}? This will remove its fields too.`)) removeForm.mutate();
+            }}
+            disabled={removeForm.isPending}
+          >
+            <i className="bi bi-trash me-1"></i>
+            {removeForm.isPending ? 'Deleting…' : 'Delete'}
+          </Button>
+        </div>
       </div>
+
+      {toggleActive.isError && (
+        <Alert variant="danger">{(toggleActive.error as Error).message}</Alert>
+      )}
 
       <Card className="mb-4">
         <Card.Body>
-          <dl className="row mb-0">
-            <dt className="col-sm-3">Status</dt><dd className="col-sm-9">{f.active ? 'Active' : 'Inactive'}</dd>
-          </dl>
+          {f.active
+            ? <p className="mb-0 text-muted small">This form is active. Deactivate it to edit its fields.</p>
+            : <p className="mb-0 text-muted small">This form is not yet active. Activate it once your fields are ready.</p>}
         </Card.Body>
       </Card>
 
@@ -63,6 +97,7 @@ export default function FormDetailPage() {
               <th>Type</th>
               <th>Name</th>
               <th>Label</th>
+              <th>Options</th>
               <th>Placeholder</th>
               <th>Help</th>
             </tr>
@@ -74,6 +109,7 @@ export default function FormDetailPage() {
                 <td>{fld.fieldTypeName}</td>
                 <td>{fld.name}</td>
                 <td>{fld.label}</td>
+                <td>{fld.options.length > 0 ? fld.options.map((o) => o.name).join(', ') : '—'}</td>
                 <td>{fld.placeholder || '—'}</td>
                 <td style={{ whiteSpace: 'pre-wrap' }}>{fld.help || '—'}</td>
               </tr>

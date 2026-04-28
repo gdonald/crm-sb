@@ -709,25 +709,15 @@ class FormRecordApiTests extends IntegrationTestBase {
     }
 
     private long createFormWithOneTypedField(String token, String formName, Long typeId, String name, String label) throws Exception {
-        String body = """
-            {"name":"%s","fields":[{"fieldTypeId":%d,"name":"%s","label":"%s"}]}
-            """.formatted(formName, typeId, name, label);
-        MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
-                .contentType(MediaType.APPLICATION_JSON).content(body))
-            .andExpect(status().isCreated())
-            .andReturn();
-        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+        long formId = createForm(token, formName);
+        addField(token, formId, typeId, name, label);
+        return formId;
     }
 
     private long createFormWithOneCheckboxField(String token, String name) throws Exception {
-        String body = """
-            {"name":"%s","fields":[{"fieldTypeId":%d,"name":"subscribe","label":"Subscribe"}]}
-            """.formatted(name, checkboxTypeId);
-        MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
-                .contentType(MediaType.APPLICATION_JSON).content(body))
-            .andExpect(status().isCreated())
-            .andReturn();
-        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+        long formId = createForm(token, name);
+        addField(token, formId, checkboxTypeId, "subscribe", "Subscribe");
+        return formId;
     }
 
     private MvcResult submitValue(String token, long formId, long fieldId, String value) throws Exception {
@@ -741,9 +731,22 @@ class FormRecordApiTests extends IntegrationTestBase {
     }
 
     private long createFormWithOneTextField(String token, String name) throws Exception {
+        long formId = createForm(token, name);
+        addField(token, formId, textTypeId, "msg", "Message");
+        return formId;
+    }
+
+    private long createFormWithTwoTextFields(String token, String name) throws Exception {
+        long formId = createForm(token, name);
+        addField(token, formId, textTypeId, "first", "First");
+        addField(token, formId, textTypeId, "second", "Second");
+        return formId;
+    }
+
+    private long createForm(String token, String name) throws Exception {
         String body = """
-            {"name":"%s","fields":[{"fieldTypeId":%d,"name":"msg","label":"Message"}]}
-            """.formatted(name, textTypeId);
+            {"name":"%s"}
+            """.formatted(name);
         MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isCreated())
@@ -751,18 +754,13 @@ class FormRecordApiTests extends IntegrationTestBase {
         return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
     }
 
-    private long createFormWithTwoTextFields(String token, String name) throws Exception {
+    private void addField(String token, long formId, Long typeId, String name, String label) throws Exception {
         String body = """
-            {"name":"%s","fields":[
-              {"fieldTypeId":%d,"name":"first","label":"First"},
-              {"fieldTypeId":%d,"name":"second","label":"Second"}
-            ]}
-            """.formatted(name, textTypeId, textTypeId);
-        MvcResult res = mvc.perform(authed(post("/api/v1/forms"), token)
+            {"fieldTypeId":%d,"name":"%s","label":"%s","placeholder":"","help":""}
+            """.formatted(typeId, name, label);
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields"), token)
                 .contentType(MediaType.APPLICATION_JSON).content(body))
-            .andExpect(status().isCreated())
-            .andReturn();
-        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+            .andExpect(status().isCreated());
     }
 
     private String getForm(String token, long formId) throws Exception {

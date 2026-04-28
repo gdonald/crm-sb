@@ -11,8 +11,8 @@ import CompanyForm from './companies/CompanyForm';
 import ContactsListPage from './contacts/ContactsListPage';
 import ContactForm from './contacts/ContactForm';
 import FormsListPage from './forms/FormsListPage';
-import FormCreatePage from './forms/FormCreatePage';
 import FormDetailPage from './forms/FormDetailPage';
+import FormEditPage from './forms/FormEditPage';
 import FormSubmitPage from './forms/FormSubmitPage';
 import FormRecordsListPage from './forms/FormRecordsListPage';
 import FormRecordDetailPage from './forms/FormRecordDetailPage';
@@ -91,8 +91,8 @@ export default function App() {
           <Route path="/contacts/:id/edit" element={<ProtectedRoute><ContactForm mode="edit" /></ProtectedRoute>} />
 
           <Route path="/forms" element={<ProtectedRoute><FormsListPage /></ProtectedRoute>} />
-          <Route path="/forms/new" element={<ProtectedRoute><FormCreatePage /></ProtectedRoute>} />
           <Route path="/forms/:id" element={<ProtectedRoute><FormDetailPage /></ProtectedRoute>} />
+          <Route path="/forms/:id/edit" element={<ProtectedRoute><FormEditPage /></ProtectedRoute>} />
           <Route path="/forms/:id/submit" element={<ProtectedRoute><FormSubmitPage /></ProtectedRoute>} />
           <Route path="/forms/:id/records" element={<ProtectedRoute><FormRecordsListPage /></ProtectedRoute>} />
           <Route path="/forms/:id/records/:recordId" element={<ProtectedRoute><FormRecordDetailPage /></ProtectedRoute>} />

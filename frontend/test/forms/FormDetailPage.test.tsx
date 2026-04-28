@@ -6,14 +6,19 @@ import { jsonResponse, noContentResponse, renderWithProviders } from '../test-ut
 
 const fetchMock = vi.fn();
 
-const formResponse = (overrides: { fields?: unknown[] } = {}) => jsonResponse(200, {
-  id: 1, name: 'Contact Us', active: true,
-  fields: overrides.fields ?? [{
-    id: 9, fieldTypeId: 1, fieldTypeName: 'text',
-    name: 'msg', label: 'Message', placeholder: null, help: null, position: 0,
-  }],
-  createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
-});
+function formResponse(overrides: { fields?: unknown[]; active?: boolean; name?: string } = {}) {
+  return jsonResponse(200, {
+    id: 1,
+    name: overrides.name ?? 'Contact Us',
+    active: overrides.active ?? false,
+    fields: overrides.fields ?? [{
+      id: 9, fieldTypeId: 1, fieldTypeName: 'select',
+      name: 'pick', label: 'Pick', placeholder: null, help: null, position: 0,
+      options: [{ id: 1, name: 'Red', position: 0 }, { id: 2, name: 'Blue', position: 1 }],
+    }],
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  });
+}
 
 describe('FormDetailPage', () => {
   beforeEach(() => {
@@ -25,15 +30,16 @@ describe('FormDetailPage', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('renders form details and its fields', async () => {
+  it('renders form details, fields, and option list', async () => {
     fetchMock.mockResolvedValueOnce(formResponse());
     renderWithProviders(
       <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
       '/forms/1',
     );
-    expect(await screen.findByRole('heading', { name: 'Contact Us' })).toBeInTheDocument();
-    expect(screen.getByText('Message')).toBeInTheDocument();
-    expect(screen.getByText('text')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Contact Us/i })).toBeInTheDocument();
+    expect(screen.getByText('Pick')).toBeInTheDocument();
+    expect(screen.getByText('select')).toBeInTheDocument();
+    expect(screen.getByText('Red, Blue')).toBeInTheDocument();
   });
 
   it('shows empty state when the form has no fields', async () => {
@@ -43,6 +49,78 @@ describe('FormDetailPage', () => {
       '/forms/1',
     );
     expect(await screen.findByText(/no fields on this form/i)).toBeInTheDocument();
+    expect(screen.getByText(/not yet active/i)).toBeInTheDocument();
+  });
+
+  it('renders the Edit link when the form is inactive', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({ active: false }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    expect(await screen.findByRole('link', { name: /^edit$/i })).toHaveAttribute('href', '/forms/1/edit');
+  });
+
+  it('hides the Edit link when the form is active', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({ active: true }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    await screen.findByRole('button', { name: /deactivate/i });
+    expect(screen.queryByRole('link', { name: /^edit$/i })).not.toBeInTheDocument();
+  });
+
+  it('activates an inactive form', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ active: false }))
+      .mockResolvedValueOnce(jsonResponse(200, {
+        id: 1, name: 'Contact Us', active: true,
+        fields: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+      }))
+      .mockResolvedValue(formResponse({ active: true }));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /activate/i }));
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls[1][1].method).toBe('PATCH');
+      expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ active: true });
+    });
+  });
+
+  it('deactivates an active form', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ active: true }))
+      .mockResolvedValueOnce(jsonResponse(200, {
+        id: 1, name: 'Contact Us', active: false,
+        fields: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+      }))
+      .mockResolvedValue(formResponse({ active: false }));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /deactivate/i }));
+    await waitFor(() => {
+      expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ active: false });
+    });
+  });
+
+  it('shows an error if activation fails', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ active: false }))
+      .mockResolvedValueOnce(jsonResponse(500, { message: 'oops' }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /activate/i }));
+    expect(await screen.findByText(/oops/i)).toBeInTheDocument();
   });
 
   it('deletes the form and navigates back to the list', async () => {
@@ -56,7 +134,7 @@ describe('FormDetailPage', () => {
       </Routes>,
       '/forms/1',
     );
-    await screen.findByRole('heading', { name: 'Contact Us' });
+    await screen.findByRole('heading', { name: /Contact Us/i });
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     await waitFor(() => expect(screen.getByText('forms-list')).toBeInTheDocument());
     expect(fetchMock.mock.calls[1][1].method).toBe('DELETE');
@@ -69,21 +147,9 @@ describe('FormDetailPage', () => {
       <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
       '/forms/1',
     );
-    await screen.findByRole('heading', { name: 'Contact Us' });
+    await screen.findByRole('heading', { name: /Contact Us/i });
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('renders an inactive form status', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse(200, {
-      id: 1, name: 'F', active: false, fields: [],
-      createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
-    }));
-    renderWithProviders(
-      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
-      '/forms/1',
-    );
-    expect(await screen.findByText('Inactive')).toBeInTheDocument();
   });
 
   it('shows "Deleting…" while delete is in flight', async () => {
@@ -94,7 +160,7 @@ describe('FormDetailPage', () => {
       <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
       '/forms/1',
     );
-    await screen.findByRole('heading', { name: 'Contact Us' });
+    await screen.findByRole('heading', { name: /Contact Us/i });
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
     expect(await screen.findByRole('button', { name: /deleting/i })).toBeDisabled();
   });
@@ -106,5 +172,21 @@ describe('FormDetailPage', () => {
       '/forms/1',
     );
     expect(await screen.findByText(/form not found/i)).toBeInTheDocument();
+  });
+
+  it('renders empty placeholders for fields without options/placeholder/help', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({
+      fields: [{
+        id: 9, fieldTypeId: 1, fieldTypeName: 'text',
+        name: 'msg', label: 'Message', placeholder: null, help: null, position: 0,
+        options: [],
+      }],
+    }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    await screen.findByRole('heading', { name: /Contact Us/i });
+    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(2);
   });
 });

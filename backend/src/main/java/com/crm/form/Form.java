@@ -33,7 +33,7 @@ public class Form {
     private String name;
 
     @Column(nullable = false)
-    private boolean active = true;
+    private boolean active = false;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)

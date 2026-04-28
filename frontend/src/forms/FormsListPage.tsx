@@ -1,22 +1,62 @@
 import { useState } from 'react';
-import { Alert, Container, Pagination, Spinner, Table } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { listForms } from './api';
+import { Alert, Button, Container, Form, Modal, Pagination, Spinner, Table } from 'react-bootstrap';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { createForm, listForms } from './api';
+
+const newFormSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(255),
+});
+type NewFormValues = z.infer<typeof newFormSchema>;
 
 export default function FormsListPage() {
   const [page, setPage] = useState(0);
+  const [showModal, setShowModal] = useState(false);
+  const navigate = useNavigate();
+  const qc = useQueryClient();
 
   const query = useQuery({
     queryKey: ['forms', { page }],
     queryFn: () => listForms(page),
   });
 
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<NewFormValues>({
+    resolver: zodResolver(newFormSchema),
+    defaultValues: { name: '' },
+  });
+
+  const create = useMutation({
+    mutationFn: (values: NewFormValues) => createForm({ name: values.name.trim() }),
+    onSuccess: (form) => {
+      qc.invalidateQueries({ queryKey: ['forms'] });
+      setShowModal(false);
+      reset();
+      navigate(`/forms/${form.id}/edit`);
+    },
+  });
+
+  function openModal() {
+    create.reset();
+    reset({ name: '' });
+    setShowModal(true);
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    create.reset();
+    reset();
+  }
+
   return (
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1 className="h3 mb-0"><i className="bi bi-ui-checks me-2"></i>Forms</h1>
-        <Link to="/forms/new" className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New form</Link>
+        <Button size="sm" variant="primary" onClick={openModal}>
+          <i className="bi bi-plus-lg me-1"></i>New form
+        </Button>
       </div>
 
       {query.isLoading && <Spinner animation="border" />}
@@ -65,6 +105,35 @@ export default function FormsListPage() {
           )}
         </>
       )}
+
+      <Modal show={showModal} onHide={closeModal}>
+        <Form onSubmit={handleSubmit((v) => create.mutate(v))} noValidate>
+          <Modal.Header closeButton>
+            <Modal.Title><i className="bi bi-plus-square me-2"></i>New form</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            {create.isError && <Alert variant="danger">{(create.error as Error).message}</Alert>}
+            <Form.Group controlId="new-form-name">
+              <Form.Label>Name</Form.Label>
+              <Form.Control
+                autoFocus
+                isInvalid={!!errors.name}
+                {...register('name')}
+              />
+              <Form.Control.Feedback type="invalid">{errors.name?.message}</Form.Control.Feedback>
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button size="sm" variant="secondary" onClick={closeModal}>
+              <i className="bi bi-x-lg me-1"></i>Cancel
+            </Button>
+            <Button size="sm" type="submit" disabled={create.isPending}>
+              <i className="bi bi-check-lg me-1"></i>
+              {create.isPending ? 'Creating…' : 'Create'}
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
     </Container>
   );
 }

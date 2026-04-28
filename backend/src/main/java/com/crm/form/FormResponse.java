@@ -20,6 +20,13 @@ public record FormResponse(
         String label,
         String placeholder,
         String help,
+        int position,
+        List<OptionResponse> options
+    ) {}
+
+    public record OptionResponse(
+        Long id,
+        String name,
         int position
     ) {}
 }

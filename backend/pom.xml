@@ -148,10 +148,18 @@
 						<exclude>com/crm/fieldtype/FieldTypeResponse.class</exclude>
 						<exclude>com/crm/form/Form.class</exclude>
 						<exclude>com/crm/form/FormCreateRequest.class</exclude>
-						<exclude>com/crm/form/FormCreateRequest$FieldRequest.class</exclude>
+						<exclude>com/crm/form/FormUpdateRequest.class</exclude>
 						<exclude>com/crm/form/FormResponse.class</exclude>
 						<exclude>com/crm/form/FormResponse$FieldResponse.class</exclude>
+						<exclude>com/crm/form/FormResponse$OptionResponse.class</exclude>
 						<exclude>com/crm/formfield/FormField.class</exclude>
+						<exclude>com/crm/formfield/FormFieldCreateRequest.class</exclude>
+						<exclude>com/crm/formfield/FormFieldUpdateRequest.class</exclude>
+						<exclude>com/crm/formfield/FormFieldReorderRequest.class</exclude>
+						<exclude>com/crm/formfieldoption/FormFieldOption.class</exclude>
+						<exclude>com/crm/formfieldoption/FormFieldOptionCreateRequest.class</exclude>
+						<exclude>com/crm/formfieldoption/FormFieldOptionUpdateRequest.class</exclude>
+						<exclude>com/crm/formfieldoption/FormFieldOptionReorderRequest.class</exclude>
 						<exclude>com/crm/formfieldrecord/FormFieldRecord.class</exclude>
 						<exclude>com/crm/formrecord/FormRecord.class</exclude>
 						<exclude>com/crm/formrecord/FormRecordCreateRequest.class</exclude>

@@ -6,6 +6,12 @@ export interface FieldType {
   name: string;
 }
 
+export interface FormFieldOption {
+  id: number;
+  name: string;
+  position: number;
+}
+
 export interface FormField {
   id: number;
   fieldTypeId: number;
@@ -15,6 +21,7 @@ export interface FormField {
   placeholder: string;
   help: string;
   position: number;
+  options: FormFieldOption[];
 }
 
 export interface CrmForm {
@@ -35,14 +42,27 @@ export interface FieldInput {
   help?: string;
 }
 
-export interface FormInput {
-  name: string;
-  fields: FieldInput[];
+export interface FieldUpdateInput {
+  fieldTypeId?: number;
+  name?: string;
+  label?: string;
+  placeholder?: string;
+  help?: string;
 }
 
-interface RawFormField extends Omit<FormField, 'placeholder' | 'help'> {
+export interface FormCreateInput {
+  name: string;
+}
+
+export interface FormUpdateInput {
+  name?: string;
+  active?: boolean;
+}
+
+interface RawFormField extends Omit<FormField, 'placeholder' | 'help' | 'options'> {
   placeholder: string | null;
   help: string | null;
+  options: FormFieldOption[] | null;
 }
 
 interface RawForm extends Omit<CrmForm, 'fields'> {
@@ -50,7 +70,12 @@ interface RawForm extends Omit<CrmForm, 'fields'> {
 }
 
 function normalizeField(f: RawFormField): FormField {
-  return { ...f, placeholder: f.placeholder ?? '', help: f.help ?? '' };
+  return {
+    ...f,
+    placeholder: f.placeholder ?? '',
+    help: f.help ?? '',
+    options: f.options ?? [],
+  };
 }
 
 function normalizeForm(f: RawForm): CrmForm {
@@ -67,12 +92,81 @@ export async function getForm(id: number): Promise<CrmForm> {
   return normalizeForm(await api<RawForm>(`/api/v1/forms/${id}`));
 }
 
-export async function createForm(input: FormInput): Promise<CrmForm> {
+export async function createForm(input: FormCreateInput): Promise<CrmForm> {
   return normalizeForm(await api<RawForm>('/api/v1/forms', { method: 'POST', body: JSON.stringify(input) }));
+}
+
+export async function updateForm(id: number, input: FormUpdateInput): Promise<CrmForm> {
+  return normalizeForm(await api<RawForm>(`/api/v1/forms/${id}`, {
+    method: 'PATCH', body: JSON.stringify(input),
+  }));
 }
 
 export function deleteForm(id: number): Promise<void> {
   return api(`/api/v1/forms/${id}`, { method: 'DELETE' });
+}
+
+export async function addField(formId: number, input: FieldInput): Promise<FormField> {
+  const raw = await api<RawFormField>(`/api/v1/forms/${formId}/fields`, {
+    method: 'POST',
+    body: JSON.stringify({
+      fieldTypeId: input.fieldTypeId,
+      name: input.name,
+      label: input.label,
+      placeholder: input.placeholder ?? '',
+      help: input.help ?? '',
+    }),
+  });
+  return normalizeField(raw);
+}
+
+export async function updateField(
+  formId: number, fieldId: number, input: FieldUpdateInput,
+): Promise<FormField> {
+  const raw = await api<RawFormField>(`/api/v1/forms/${formId}/fields/${fieldId}`, {
+    method: 'PATCH', body: JSON.stringify(input),
+  });
+  return normalizeField(raw);
+}
+
+export function deleteField(formId: number, fieldId: number): Promise<void> {
+  return api(`/api/v1/forms/${formId}/fields/${fieldId}`, { method: 'DELETE' });
+}
+
+export async function reorderFields(formId: number, fieldIds: number[]): Promise<CrmForm> {
+  return normalizeForm(await api<RawForm>(`/api/v1/forms/${formId}/fields/order`, {
+    method: 'PUT', body: JSON.stringify({ fieldIds }),
+  }));
+}
+
+export function addFieldOption(
+  formId: number, fieldId: number, name: string,
+): Promise<FormFieldOption> {
+  return api<FormFieldOption>(`/api/v1/forms/${formId}/fields/${fieldId}/options`, {
+    method: 'POST', body: JSON.stringify({ name }),
+  });
+}
+
+export function updateFieldOption(
+  formId: number, fieldId: number, optionId: number, name: string,
+): Promise<FormFieldOption> {
+  return api<FormFieldOption>(`/api/v1/forms/${formId}/fields/${fieldId}/options/${optionId}`, {
+    method: 'PATCH', body: JSON.stringify({ name }),
+  });
+}
+
+export function deleteFieldOption(
+  formId: number, fieldId: number, optionId: number,
+): Promise<void> {
+  return api(`/api/v1/forms/${formId}/fields/${fieldId}/options/${optionId}`, { method: 'DELETE' });
+}
+
+export function reorderFieldOptions(
+  formId: number, fieldId: number, optionIds: number[],
+): Promise<FormFieldOption[]> {
+  return api<FormFieldOption[]>(`/api/v1/forms/${formId}/fields/${fieldId}/options/order`, {
+    method: 'PUT', body: JSON.stringify({ optionIds }),
+  });
 }
 
 export function listFieldTypes(): Promise<FieldType[]> {
