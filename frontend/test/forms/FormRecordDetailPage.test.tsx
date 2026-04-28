@@ -170,4 +170,225 @@ describe('FormRecordDetailPage', () => {
     );
     expect(container.querySelector('.spinner-border')).toBeInTheDocument();
   });
+
+  it('renders the option name for a select field value', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 2, fieldTypeName: 'select',
+          name: 'fav', label: 'Favorite', placeholder: null, help: null, position: 0,
+          options: [
+            { id: 401, name: 'Red', position: 0 },
+            { id: 402, name: 'Blue', position: 1 },
+          ],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'fav', fieldLabel: 'Favorite',
+          position: 0, value: '402',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('Blue')).toBeInTheDocument();
+    expect(screen.queryByText('402')).not.toBeInTheDocument();
+  });
+
+  it('falls back to raw value when select option no longer exists', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 2, fieldTypeName: 'select',
+          name: 'fav', label: 'Favorite', placeholder: null, help: null, position: 0,
+          options: [{ id: 401, name: 'Red', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'fav', fieldLabel: 'Favorite',
+          position: 0, value: '999',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('999')).toBeInTheDocument();
+  });
+
+  it('renders an em-dash for an empty select value', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 2, fieldTypeName: 'select',
+          name: 'fav', label: 'Favorite', placeholder: null, help: null, position: 0,
+          options: [{ id: 401, name: 'Red', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'fav', fieldLabel: 'Favorite',
+          position: 0, value: '',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('—')).toBeInTheDocument();
+  });
+
+  it('renders the option name for a radio field value', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 3, fieldTypeName: 'radio',
+          name: 'pick', label: 'Pick', placeholder: null, help: null, position: 0,
+          options: [{ id: 501, name: 'Yes', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'pick', fieldLabel: 'Pick',
+          position: 0, value: '501',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('Yes')).toBeInTheDocument();
+  });
+
+  it('renders comma-separated names for checkboxes value', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 6, fieldTypeName: 'checkboxes',
+          name: 'tops', label: 'Toppings', placeholder: null, help: null, position: 0,
+          options: [
+            { id: 601, name: 'Cheese', position: 0 },
+            { id: 602, name: 'Pepperoni', position: 1 },
+            { id: 603, name: 'Mushroom', position: 2 },
+          ],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'tops', fieldLabel: 'Toppings',
+          position: 0, value: '{"601":1,"602":0,"603":1}',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('Cheese, Mushroom')).toBeInTheDocument();
+  });
+
+  it('renders em-dash when no checkboxes are checked', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 6, fieldTypeName: 'checkboxes',
+          name: 'tops', label: 'Toppings', placeholder: null, help: null, position: 0,
+          options: [{ id: 601, name: 'Cheese', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'tops', fieldLabel: 'Toppings',
+          position: 0, value: '{"601":0}',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('—')).toBeInTheDocument();
+  });
+
+  it('renders em-dash when checkboxes value is an empty string', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 6, fieldTypeName: 'checkboxes',
+          name: 'tops', label: 'Toppings', placeholder: null, help: null, position: 0,
+          options: [{ id: 601, name: 'Cheese', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'tops', fieldLabel: 'Toppings',
+          position: 0, value: '',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('—')).toBeInTheDocument();
+  });
+
+  it('falls back to raw value when checkboxes JSON is malformed', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 6, fieldTypeName: 'checkboxes',
+          name: 'tops', label: 'Toppings', placeholder: null, help: null, position: 0,
+          options: [{ id: 601, name: 'Cheese', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'tops', fieldLabel: 'Toppings',
+          position: 0, value: '{not json',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('{not json')).toBeInTheDocument();
+  });
+
+  it('renders the textarea value as plain text', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 9, fieldTypeId: 5, fieldTypeName: 'textarea',
+          name: 'bio', label: 'Bio', placeholder: null, help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 9, fieldName: 'bio', fieldLabel: 'Bio',
+          position: 0, value: 'multi\nline',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText(/multi\s+line/)).toBeInTheDocument();
+  });
+
+  it('falls back to raw value when the field is missing from the form', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ fields: [] }))
+      .mockResolvedValueOnce(recordResponse({
+        values: [{
+          id: 50, formFieldId: 999, fieldName: 'orphan', fieldLabel: 'Orphan',
+          position: 0, value: 'data',
+        }],
+      }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/records/:recordId" element={<FormRecordDetailPage />} /></Routes>,
+      '/forms/1/records/100',
+    );
+    expect(await screen.findByText('data')).toBeInTheDocument();
+  });
 });

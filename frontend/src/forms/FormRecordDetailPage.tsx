@@ -2,6 +2,7 @@ import { Alert, Card, Container, Spinner, Table } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { getForm, getFormRecord } from './api';
+import type { FormField } from './api';
 
 const COLOR_HEX = /^#[0-9a-fA-F]{6}$/;
 
@@ -28,7 +29,7 @@ export default function FormRecordDetailPage() {
 
   const f = formQuery.data;
   const r = recordQuery.data;
-  const fieldTypeByFormFieldId = new Map(f.fields.map((ff) => [ff.id, ff.fieldTypeName]));
+  const formFieldById = new Map<number, FormField>(f.fields.map((ff) => [ff.id, ff]));
 
   return (
     <Container className="mt-4">
@@ -57,37 +58,16 @@ export default function FormRecordDetailPage() {
             </tr>
           </thead>
           <tbody>
-            {r.values.map((v) => {
-              const isColor = fieldTypeByFormFieldId.get(v.formFieldId) === 'color' && COLOR_HEX.test(v.value);
-              return (
-                <tr key={v.id}>
-                  <td>{v.position + 1}</td>
-                  <td>{v.fieldLabel}</td>
-                  <td>{v.fieldName}</td>
-                  <td style={{ whiteSpace: 'pre-wrap' }}>
-                    {isColor ? (
-                      <span className="d-inline-flex align-items-center gap-2">
-                        <span
-                          aria-label={`Color swatch ${v.value}`}
-                          role="img"
-                          style={{
-                            display: 'inline-block',
-                            width: 16,
-                            height: 16,
-                            backgroundColor: v.value,
-                            border: '1px solid #ced4da',
-                            borderRadius: 3,
-                          }}
-                        />
-                        {v.value}
-                      </span>
-                    ) : (
-                      v.value || '—'
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {r.values.map((v) => (
+              <tr key={`${v.formFieldId}-${v.id}`}>
+                <td>{v.position + 1}</td>
+                <td>{v.fieldLabel}</td>
+                <td>{v.fieldName}</td>
+                <td style={{ whiteSpace: 'pre-wrap' }}>
+                  {renderValue(formFieldById.get(v.formFieldId), v.value)}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </Table>
       )}
@@ -95,4 +75,48 @@ export default function FormRecordDetailPage() {
       <Link to={`/forms/${formId}/records`} className="btn btn-sm btn-link"><i className="bi bi-arrow-left me-1"></i>Back to submissions</Link>
     </Container>
   );
+}
+
+function renderValue(field: FormField | undefined, value: string) {
+  if (field && field.fieldTypeName === 'color' && COLOR_HEX.test(value)) {
+    return (
+      <span className="d-inline-flex align-items-center gap-2">
+        <span
+          aria-label={`Color swatch ${value}`}
+          role="img"
+          style={{
+            display: 'inline-block',
+            width: 16,
+            height: 16,
+            backgroundColor: value,
+            border: '1px solid #ced4da',
+            borderRadius: 3,
+          }}
+        />
+        {value}
+      </span>
+    );
+  }
+
+  if (field && (field.fieldTypeName === 'select' || field.fieldTypeName === 'radio')) {
+    if (!value) return '—';
+    const option = field.options.find((o) => String(o.id) === value);
+    return option ? option.name : value;
+  }
+
+  if (field && field.fieldTypeName === 'checkboxes') {
+    if (!value) return '—';
+    let parsed: Record<string, number>;
+    try {
+      parsed = JSON.parse(value) as Record<string, number>;
+    } catch {
+      return value;
+    }
+    const checkedNames = field.options
+      .filter((o) => parsed[String(o.id)] === 1)
+      .map((o) => o.name);
+    return checkedNames.length > 0 ? checkedNames.join(', ') : '—';
+  }
+
+  return value || '—';
 }

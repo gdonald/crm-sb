@@ -4,8 +4,11 @@ import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { getForm, submitForm } from './api';
+import type { FormField } from './api';
 
-type FieldValues = Record<string, string | boolean>;
+type CheckboxesMap = Record<string, 0 | 1>;
+type FieldValue = string | boolean | CheckboxesMap;
+type FieldValues = Record<string, FieldValue>;
 
 const INPUT_TYPE_BY_FIELD_TYPE: Record<string, string> = {
   date: 'date',
@@ -14,7 +17,26 @@ const INPUT_TYPE_BY_FIELD_TYPE: Record<string, string> = {
   email: 'email',
   url: 'url',
   color: 'color',
+  number: 'number',
 };
+
+function defaultValueFor(field: FormField): FieldValue {
+  if (field.fieldTypeName === 'checkbox') return false;
+  if (field.fieldTypeName === 'checkboxes') {
+    const m: CheckboxesMap = {};
+    for (const o of field.options) m[String(o.id)] = 0;
+    return m;
+  }
+  return '';
+}
+
+function serializeValue(field: FormField, raw: FieldValue): string {
+  if (field.fieldTypeName === 'checkbox') return String(Boolean(raw));
+  if (field.fieldTypeName === 'checkboxes') {
+    return JSON.stringify(raw);
+  }
+  return raw as string;
+}
 
 export default function FormSubmitPage() {
   const { id } = useParams<{ id: string }>();
@@ -26,25 +48,21 @@ export default function FormSubmitPage() {
   });
 
   const [submitted, setSubmitted] = useState(false);
-  const { register, handleSubmit, reset } = useForm<FieldValues>({ defaultValues: {} });
+  const { register, handleSubmit, reset, watch, setValue } = useForm<FieldValues>({ defaultValues: {} });
 
   useEffect(() => {
     if (formQuery.data) {
-      reset(Object.fromEntries(formQuery.data.fields.map((f) => [
-        String(f.id),
-        f.fieldTypeName === 'checkbox' ? false : '',
-      ])));
+      reset(Object.fromEntries(
+        formQuery.data.fields.map((f) => [String(f.id), defaultValueFor(f)]),
+      ));
     }
   }, [formQuery.data, reset]);
 
   const mutation = useMutation({
-    mutationFn: (values: FieldValues) => submitForm(formId, formQuery.data!.fields.map((f) => {
-      const raw = values[String(f.id)];
-      return {
-        formFieldId: f.id,
-        value: typeof raw === 'boolean' ? String(raw) : raw,
-      };
-    })),
+    mutationFn: (values: FieldValues) => submitForm(formId, formQuery.data!.fields.map((f) => ({
+      formFieldId: f.id,
+      value: serializeValue(f, values[String(f.id)]),
+    }))),
     onSuccess: () => setSubmitted(true),
   });
 
@@ -81,23 +99,7 @@ export default function FormSubmitPage() {
             <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
               {f.fields.map((field) => (
                 <Form.Group key={field.id} className="mb-3" controlId={`submit-field-${field.id}`}>
-                  {field.fieldTypeName === 'checkbox' ? (
-                    <Form.Check
-                      type="checkbox"
-                      label={field.label}
-                      {...register(String(field.id))}
-                    />
-                  ) : (
-                    <>
-                      <Form.Label>{field.label}</Form.Label>
-                      <Form.Control
-                        type={INPUT_TYPE_BY_FIELD_TYPE[field.fieldTypeName] ?? 'text'}
-                        placeholder={field.placeholder || undefined}
-                        maxLength={255}
-                        {...register(String(field.id))}
-                      />
-                    </>
-                  )}
+                  {renderField(field, register, watch, setValue)}
                   {field.help && <Form.Text className="text-muted">{field.help}</Form.Text>}
                 </Form.Group>
               ))}
@@ -114,5 +116,110 @@ export default function FormSubmitPage() {
         </Card.Body>
       </Card>
     </Container>
+  );
+}
+
+function renderField(
+  field: FormField,
+  register: ReturnType<typeof useForm<FieldValues>>['register'],
+  watch: ReturnType<typeof useForm<FieldValues>>['watch'],
+  setValue: ReturnType<typeof useForm<FieldValues>>['setValue'],
+) {
+  const name = String(field.id);
+
+  if (field.fieldTypeName === 'checkbox') {
+    return (
+      <Form.Check
+        type="checkbox"
+        label={field.label}
+        {...register(name)}
+      />
+    );
+  }
+
+  if (field.fieldTypeName === 'textarea') {
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        <Form.Control
+          as="textarea"
+          rows={4}
+          placeholder={field.placeholder || undefined}
+          {...register(name)}
+        />
+      </>
+    );
+  }
+
+  if (field.fieldTypeName === 'select') {
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        <Form.Select {...register(name)}>
+          <option value="">{field.placeholder || 'Select…'}</option>
+          {field.options.map((o) => (
+            <option key={o.id} value={String(o.id)}>{o.name}</option>
+          ))}
+        </Form.Select>
+      </>
+    );
+  }
+
+  if (field.fieldTypeName === 'radio') {
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        {field.options.length === 0 && <p className="text-muted small">No options.</p>}
+        {field.options.map((o) => (
+          <Form.Check
+            key={o.id}
+            type="radio"
+            id={`submit-field-${field.id}-option-${o.id}`}
+            label={o.name}
+            value={String(o.id)}
+            {...register(name)}
+          />
+        ))}
+      </>
+    );
+  }
+
+  if (field.fieldTypeName === 'checkboxes') {
+    const current = (watch(name) as CheckboxesMap | undefined) ?? {};
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        {field.options.length === 0 && <p className="text-muted small">No options.</p>}
+        {field.options.map((o) => {
+          const key = String(o.id);
+          const checked = current[key] === 1;
+          return (
+            <Form.Check
+              key={o.id}
+              type="checkbox"
+              id={`submit-field-${field.id}-option-${o.id}`}
+              label={o.name}
+              checked={checked}
+              onChange={(e) => {
+                const next: CheckboxesMap = { ...current, [key]: e.target.checked ? 1 : 0 };
+                setValue(name, next, { shouldDirty: true });
+              }}
+            />
+          );
+        })}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Form.Label>{field.label}</Form.Label>
+      <Form.Control
+        type={INPUT_TYPE_BY_FIELD_TYPE[field.fieldTypeName] ?? 'text'}
+        placeholder={field.placeholder || undefined}
+        maxLength={255}
+        {...register(name)}
+      />
+    </>
   );
 }

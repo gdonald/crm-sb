@@ -9,7 +9,7 @@ import {
 } from './api';
 import type { CrmForm, FieldType, FormField, FormFieldOption } from './api';
 
-const OPTION_TYPE_NAMES = new Set(['select', 'radio']);
+const OPTION_TYPE_NAMES = new Set(['select', 'radio', 'checkboxes']);
 
 const PREVIEW_INPUT_TYPE: Record<string, string> = {
   date: 'date',
@@ -19,7 +19,6 @@ const PREVIEW_INPUT_TYPE: Record<string, string> = {
   url: 'url',
   color: 'color',
   number: 'number',
-  range: 'range',
 };
 
 export default function FormEditPage() {
@@ -435,6 +434,20 @@ function FormPreview({ form }: { form: CrmForm }) {
         <Form.Group key={field.id} className="mb-3" controlId={`preview-field-${field.id}`}>
           {field.fieldTypeName === 'checkbox' ? (
             <Form.Check type="checkbox" label={field.label} disabled />
+          ) : field.fieldTypeName === 'checkboxes' ? (
+            <>
+              <Form.Label>{field.label}</Form.Label>
+              {field.options.length === 0 && <p className="text-muted small">No options.</p>}
+              {field.options.map((o) => (
+                <Form.Check
+                  key={o.id}
+                  type="checkbox"
+                  label={o.name}
+                  disabled
+                  id={`preview-field-${field.id}-option-${o.id}`}
+                />
+              ))}
+            </>
           ) : field.fieldTypeName === 'radio' ? (
             <>
               <Form.Label>{field.label}</Form.Label>

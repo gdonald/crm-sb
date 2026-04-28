@@ -37,7 +37,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 @Service
 public class FormService {
 
-    static final Set<String> OPTION_TYPE_NAMES = Set.of("select", "radio");
+    static final Set<String> OPTION_TYPE_NAMES = Set.of("select", "radio", "checkboxes");
 
     private final FormRepository forms;
     private final FieldRepository fields;

@@ -221,4 +221,261 @@ describe('FormSubmitPage', () => {
       values: [{ formFieldId: 12, value: 'false' }],
     });
   });
+
+  it('renders a textarea field as a textarea and submits its text', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 30, fieldTypeId: 5, fieldTypeName: 'textarea',
+          name: 'bio', label: 'Bio', placeholder: 'Tell us…', help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 71, formFieldId: 30, value: 'multi\nline' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const textarea = await screen.findByLabelText('Bio') as HTMLTextAreaElement;
+    expect(textarea.tagName).toBe('TEXTAREA');
+    expect(textarea).toHaveAttribute('placeholder', 'Tell us…');
+
+    fireEvent.change(textarea, { target: { value: 'multi\nline' } });
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 30, value: 'multi\nline' }],
+    });
+  });
+
+  it('renders a textarea field with no placeholder', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({
+      fields: [{
+        id: 31, fieldTypeId: 5, fieldTypeName: 'textarea',
+        name: 'bio', label: 'Bio', placeholder: null, help: null, position: 0,
+      }],
+    }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+    const textarea = await screen.findByLabelText('Bio') as HTMLTextAreaElement;
+    expect(textarea).not.toHaveAttribute('placeholder');
+  });
+
+  it('renders a select field with options and submits the chosen option id', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 40, fieldTypeId: 2, fieldTypeName: 'select',
+          name: 'fav', label: 'Favorite', placeholder: 'Pick one', help: null, position: 0,
+          options: [
+            { id: 401, name: 'Red', position: 0 },
+            { id: 402, name: 'Blue', position: 1 },
+          ],
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 80, formFieldId: 40, value: '402' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const select = await screen.findByLabelText('Favorite') as HTMLSelectElement;
+    expect(select.tagName).toBe('SELECT');
+    expect(screen.getByRole('option', { name: /pick one/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Red' })).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: '402' } });
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 40, value: '402' }],
+    });
+  });
+
+  it('submits an empty string when no option is selected on a select', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 41, fieldTypeId: 2, fieldTypeName: 'select',
+          name: 'fav', label: 'Favorite', placeholder: null, help: null, position: 0,
+          options: [{ id: 411, name: 'Red', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 81, formFieldId: 41, value: '' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+    await screen.findByLabelText('Favorite');
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 41, value: '' }],
+    });
+  });
+
+  it('renders a radio field with options and submits the picked id', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 50, fieldTypeId: 3, fieldTypeName: 'radio',
+          name: 'pick', label: 'Pick one', placeholder: null, help: null, position: 0,
+          options: [
+            { id: 501, name: 'Yes', position: 0 },
+            { id: 502, name: 'No', position: 1 },
+          ],
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 90, formFieldId: 50, value: '501' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const yes = await screen.findByLabelText('Yes');
+    expect(yes).toHaveAttribute('type', 'radio');
+    fireEvent.click(yes);
+
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 50, value: '501' }],
+    });
+  });
+
+  it('shows "No options." when a radio field has no options', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({
+      fields: [{
+        id: 51, fieldTypeId: 3, fieldTypeName: 'radio',
+        name: 'pick', label: 'Pick one', placeholder: null, help: null, position: 0,
+        options: [],
+      }],
+    }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+    expect(await screen.findByText('No options.')).toBeInTheDocument();
+  });
+
+  it('renders a checkboxes field, toggles each option, and submits a JSON map', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 60, fieldTypeId: 6, fieldTypeName: 'checkboxes',
+          name: 'tops', label: 'Toppings', placeholder: null, help: null, position: 0,
+          options: [
+            { id: 601, name: 'Cheese', position: 0 },
+            { id: 602, name: 'Pepperoni', position: 1 },
+          ],
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 100, formFieldId: 60, value: '{"601":1,"602":0}' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const cheese = await screen.findByLabelText('Cheese');
+    expect(cheese).toHaveAttribute('type', 'checkbox');
+    expect(cheese).not.toBeChecked();
+    fireEvent.click(cheese);
+    expect(cheese).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    const parsed = JSON.parse(postCall[1].body as string);
+    expect(parsed.values).toHaveLength(1);
+    expect(parsed.values[0].formFieldId).toBe(60);
+    expect(JSON.parse(parsed.values[0].value)).toEqual({ 601: 1, 602: 0 });
+  });
+
+  it('toggles a checkboxes option off and submits 0 for it', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 61, fieldTypeId: 6, fieldTypeName: 'checkboxes',
+          name: 'tops', label: 'Toppings', placeholder: null, help: null, position: 0,
+          options: [{ id: 611, name: 'Cheese', position: 0 }],
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 101, formFieldId: 61, value: '{"611":0}' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const cheese = await screen.findByLabelText('Cheese');
+    fireEvent.click(cheese);
+    fireEvent.click(cheese);
+    expect(cheese).not.toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    const parsed = JSON.parse(postCall[1].body as string);
+    expect(JSON.parse(parsed.values[0].value)).toEqual({ 611: 0 });
+  });
+
+  it('shows "No options." when a checkboxes field has no options', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({
+      fields: [{
+        id: 62, fieldTypeId: 6, fieldTypeName: 'checkboxes',
+        name: 'tops', label: 'Toppings', placeholder: null, help: null, position: 0,
+        options: [],
+      }],
+    }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+    expect(await screen.findByText('No options.')).toBeInTheDocument();
+  });
+
+  it('renders a number field as a number input and submits the value', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({
+        fields: [{
+          id: 70, fieldTypeId: 8, fieldTypeName: 'number',
+          name: 'age', label: 'Age', placeholder: null, help: null, position: 0,
+        }],
+      }))
+      .mockResolvedValueOnce(submitResponse([{ id: 110, formFieldId: 70, value: '42' }]));
+
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/submit',
+    );
+
+    const input = await screen.findByLabelText('Age');
+    expect(input).toHaveAttribute('type', 'number');
+
+    fireEvent.change(input, { target: { value: '42' } });
+    fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
+    await waitFor(() => expect(screen.getByText(/submission saved/i)).toBeInTheDocument());
+
+    const postCall = fetchMock.mock.calls[1];
+    expect(JSON.parse(postCall[1].body as string)).toEqual({
+      values: [{ formFieldId: 70, value: '42' }],
+    });
+  });
 });

@@ -64,7 +64,6 @@ class DevDataSeeder implements CommandLineRunner {
         "datetime",
         "number",
         "color",
-        "range",
         "email",
         "url"
     );

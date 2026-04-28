@@ -761,6 +761,48 @@ describe('FormEditPage', () => {
     expect(await screen.findByText('No options.')).toBeInTheDocument();
   });
 
+  it('renders preview for a checkboxes field with options', async () => {
+    const field = makeField({
+      id: 7, fieldTypeId: 6, fieldTypeName: 'checkboxes', name: 'tops', label: 'Toppings',
+      options: [{ id: 70, name: 'Cheese', position: 0 }, { id: 71, name: 'Pepperoni', position: 1 }],
+    });
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ fields: [field] }))
+      .mockResolvedValueOnce(fieldTypesResponse());
+    renderEdit();
+    expect(await screen.findByLabelText('Cheese')).toHaveAttribute('type', 'checkbox');
+    expect(screen.getByLabelText('Pepperoni')).toHaveAttribute('type', 'checkbox');
+  });
+
+  it('shows "No options." in checkboxes preview when there are no options', async () => {
+    const field = makeField({ id: 7, fieldTypeId: 6, fieldTypeName: 'checkboxes', name: 't', label: 'Toppings' });
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ fields: [field] }))
+      .mockResolvedValueOnce(fieldTypesResponse());
+    renderEdit();
+    expect(await screen.findByText('No options.')).toBeInTheDocument();
+  });
+
+  it('shows the option editor for a checkboxes field type', async () => {
+    const field = makeField({ id: 9, fieldTypeId: 6, fieldTypeName: 'checkboxes', label: 'Toppings' });
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ fields: [field] }))
+      .mockResolvedValueOnce(fieldTypesResponse())
+      .mockResolvedValueOnce(jsonResponse(201, { id: 11, name: 'Cheese', position: 0 }))
+      .mockResolvedValue(formResponse({ fields: [{ ...field, options: [{ id: 11, name: 'Cheese', position: 0 }] }] }));
+
+    renderEdit();
+    const newOptionInput = await screen.findByPlaceholderText(/new option/i);
+    fireEvent.change(newOptionInput, { target: { value: 'Cheese' } });
+    fireEvent.click(screen.getByRole('button', { name: /^add$/i }));
+
+    await waitFor(() => {
+      const post = fetchMock.mock.calls.find((c) => c[0] === '/api/v1/forms/1/fields/9/options' && c[1]?.method === 'POST');
+      expect(post).toBeTruthy();
+      expect(JSON.parse(post![1].body as string)).toEqual({ name: 'Cheese' });
+    });
+  });
+
   it('falls back to "Untitled" preview when name is blank', async () => {
     const field = makeField({ id: 1 });
     fetchMock

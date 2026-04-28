@@ -25,6 +25,11 @@ class FormRecordApiTests extends IntegrationTestBase {
 
     private Long textTypeId;
     private Long checkboxTypeId;
+    private Long checkboxesTypeId;
+    private Long selectTypeId;
+    private Long radioTypeId;
+    private Long textareaTypeId;
+    private Long numberTypeId;
     private Long dateTypeId;
     private Long timeTypeId;
     private Long datetimeTypeId;
@@ -39,6 +44,21 @@ class FormRecordApiTests extends IntegrationTestBase {
             .getId();
         checkboxTypeId = fieldTypes.findByName("checkbox")
             .orElseGet(() -> fieldTypes.save(new FieldType("checkbox")))
+            .getId();
+        checkboxesTypeId = fieldTypes.findByName("checkboxes")
+            .orElseGet(() -> fieldTypes.save(new FieldType("checkboxes")))
+            .getId();
+        selectTypeId = fieldTypes.findByName("select")
+            .orElseGet(() -> fieldTypes.save(new FieldType("select")))
+            .getId();
+        radioTypeId = fieldTypes.findByName("radio")
+            .orElseGet(() -> fieldTypes.save(new FieldType("radio")))
+            .getId();
+        textareaTypeId = fieldTypes.findByName("textarea")
+            .orElseGet(() -> fieldTypes.save(new FieldType("textarea")))
+            .getId();
+        numberTypeId = fieldTypes.findByName("number")
+            .orElseGet(() -> fieldTypes.save(new FieldType("number")))
             .getId();
         dateTypeId = fieldTypes.findByName("date")
             .orElseGet(() -> fieldTypes.save(new FieldType("date")))
@@ -706,6 +726,400 @@ class FormRecordApiTests extends IntegrationTestBase {
         mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isCreated());
+    }
+
+    @Test
+    void persistsValidNumberValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Age Form", numberTypeId, "age", "Age");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"42"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("42"));
+    }
+
+    @Test
+    void persistsValidDecimalNumberValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Price Form", numberTypeId, "price", "Price");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"19.99"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value("19.99"));
+    }
+
+    @Test
+    void rejectsInvalidNumberValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bad Number", numberTypeId, "age", "Age");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"forty-two"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsEmptyNumberValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Optional Number", numberTypeId, "age", "Age");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":""}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void persistsTextareaValueInLargeRecord() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Bio Form", textareaTypeId, "bio", "Bio");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+
+        String longText = "x".repeat(1024);
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", longText))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values", hasSize(1)))
+            .andExpect(jsonPath("$.values[0].formFieldId").value(fieldId))
+            .andExpect(jsonPath("$.values[0].value").value(longText));
+    }
+
+    @Test
+    void persistsValidSelectOptionValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Color Pref", selectTypeId, "fav", "Favorite");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long optId = addOption(token, formId, fieldId, "Red");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"%d"}]}
+            """.formatted(fieldId, optId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value(String.valueOf(optId)));
+    }
+
+    @Test
+    void rejectsSelectValueThatIsNotAnOption() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Sel Bad Opt", selectTypeId, "fav", "Favorite");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Red");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"99999"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsSelectValueFromAnotherFieldsOption() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createForm(token, "Two Selects");
+        addField(token, formId, selectTypeId, "a", "A");
+        addField(token, formId, selectTypeId, "b", "B");
+        var formJson = json.readTree(getForm(token, formId));
+        long aFieldId = formJson.get("fields").get(0).get("id").asLong();
+        long bFieldId = formJson.get("fields").get(1).get("id").asLong();
+        long aOptId = addOption(token, formId, aFieldId, "OnlyA");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"%d"}]}
+            """.formatted(bFieldId, aOptId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsNonNumericSelectValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Sel Bad NaN", selectTypeId, "fav", "Favorite");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Red");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"abc"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsEmptySelectValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Sel Optional", selectTypeId, "fav", "Favorite");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Red");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":""}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void persistsValidRadioOptionValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Radio", radioTypeId, "fav", "Favorite");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long optId = addOption(token, formId, fieldId, "Yes");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"%d"}]}
+            """.formatted(fieldId, optId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values[0].value").value(String.valueOf(optId)));
+    }
+
+    @Test
+    void rejectsRadioValueThatIsNotAnOption() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Radio Bad", radioTypeId, "fav", "Favorite");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Yes");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":"99999"}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void persistsValidCheckboxesJsonInLargeRecord() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long opt1 = addOption(token, formId, fieldId, "Cheese");
+        long opt2 = addOption(token, formId, fieldId, "Pepperoni");
+
+        String value = "{\"%d\":1,\"%d\":0}".formatted(opt1, opt2);
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", value))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values", hasSize(1)))
+            .andExpect(jsonPath("$.values[0].value").value(value));
+    }
+
+    @Test
+    void rejectsCheckboxesValueWithUnknownOption() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings Bad Opt", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Cheese");
+
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", "{\"99999\":1}"))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsCheckboxesValueWithNonObjectJson() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings Bad JSON 1", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Cheese");
+
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", "[1,2,3]"))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsCheckboxesValueWithMalformedJson() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings Bad JSON 2", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Cheese");
+
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", "{not json"))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsCheckboxesValueWithNonNumericKey() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings Bad Key", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Cheese");
+
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", "{\"abc\":1}"))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsCheckboxesValueWithNonBinaryValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings Bad Val", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long opt1 = addOption(token, formId, fieldId, "Cheese");
+
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", "{\"%d\":2}".formatted(opt1)))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rejectsCheckboxesValueWithStringFlag() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings Str Flag", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long opt1 = addOption(token, formId, fieldId, "Cheese");
+
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(java.util.Map.of("formFieldId", fieldId, "value", "{\"%d\":\"1\"}".formatted(opt1)))
+        ));
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acceptsEmptyCheckboxesValue() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createFormWithOneTypedField(token, "Toppings Optional", checkboxesTypeId, "toppings", "Toppings");
+        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        addOption(token, formId, fieldId, "Cheese");
+
+        String body = """
+            {"values":[{"formFieldId":%d,"value":""}]}
+            """.formatted(fieldId);
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
+    void acceptsEmptyValuesArrayOnFormWithNoFields() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createForm(token, "Empty Form No Fields");
+
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"values":[]}
+                    """))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.values", hasSize(0)));
+    }
+
+    @Test
+    void mixesSmallAndLargeRecordsInOneSubmission() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createForm(token, "Mixed");
+        addField(token, formId, textTypeId, "name", "Name");
+        addField(token, formId, textareaTypeId, "bio", "Bio");
+        var fieldsJson = json.readTree(getForm(token, formId)).get("fields");
+        long nameFieldId = fieldsJson.get(0).get("id").asLong();
+        long bioFieldId = fieldsJson.get(1).get("id").asLong();
+
+        String body = json.writeValueAsString(java.util.Map.of(
+            "values",
+            java.util.List.of(
+                java.util.Map.of("formFieldId", nameFieldId, "value", "Jane"),
+                java.util.Map.of("formFieldId", bioFieldId, "value", "Hi there.")
+            )
+        ));
+
+        long recordId = json.readTree(mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+            .get("id").asLong();
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records/" + recordId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.values", hasSize(2)))
+            .andExpect(jsonPath("$.values[0].value").value("Jane"))
+            .andExpect(jsonPath("$.values[1].value").value("Hi there."));
+    }
+
+    private long addOption(String token, long formId, long fieldId, String name) throws Exception {
+        String body = """
+            {"name":"%s"}
+            """.formatted(name);
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
     }
 
     private long createFormWithOneTypedField(String token, String formName, Long typeId, String name, String label) throws Exception {
