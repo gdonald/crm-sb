@@ -1,4 +1,4 @@
-import { readSession, clearSession } from '../auth/session';
+import { readSession, clearSession, refreshSessionToken } from '../auth/session';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -21,6 +21,12 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       window.location.href = '/login';
     }
     throw new ApiError(401, 'unauthenticated');
+  }
+
+  const refreshedToken = res.headers.get('X-Refreshed-Token');
+  const refreshedExpiresAt = res.headers.get('X-Refreshed-Expires-At');
+  if (refreshedToken && refreshedExpiresAt) {
+    refreshSessionToken(refreshedToken, refreshedExpiresAt);
   }
 
   if (!res.ok) {

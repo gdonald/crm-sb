@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearSession, readSession, writeSession } from '../../src/auth/session';
+import { clearSession, readSession, refreshSessionToken, writeSession } from '../../src/auth/session';
 import type { Session } from '../../src/auth/session';
 
 const sample: Session = {
@@ -49,5 +49,23 @@ describe('session storage', () => {
     delete (legacy as { roles?: unknown }).roles;
     localStorage.setItem('crm.session', JSON.stringify(legacy));
     expect(readSession()?.roles).toEqual([]);
+  });
+
+  it('refreshSessionToken updates only token and expiresAt', () => {
+    writeSession(sample);
+    const newExpiresAt = new Date(Date.now() + 120_000).toISOString();
+    refreshSessionToken('fresh-token', newExpiresAt);
+
+    const after = readSession();
+    expect(after?.token).toBe('fresh-token');
+    expect(after?.expiresAt).toBe(newExpiresAt);
+    expect(after?.userId).toBe(sample.userId);
+    expect(after?.email).toBe(sample.email);
+    expect(after?.roles).toEqual(sample.roles);
+  });
+
+  it('refreshSessionToken is a no-op when no session is stored', () => {
+    refreshSessionToken('fresh-token', new Date(Date.now() + 120_000).toISOString());
+    expect(localStorage.getItem('crm.session')).toBeNull();
   });
 });

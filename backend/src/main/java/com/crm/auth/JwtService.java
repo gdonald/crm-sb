@@ -2,6 +2,7 @@ package com.crm.auth;
 
 import com.crm.user.User;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -24,15 +25,39 @@ public class JwtService {
     }
 
     public IssuedToken issue(User user, List<String> roles) {
+        return issueWith(user.getId(), user.getTenantId(), user.getEmail(), roles);
+    }
+
+    public IssuedToken reissue(Jwt source) {
+        Long userId = Long.valueOf(source.getSubject());
+        Number tenantId = source.getClaim("tenantId");
+        if (tenantId == null) {
+            throw new IllegalStateException("JWT missing tenantId claim");
+        }
+        String email = source.getClaim("email");
+        List<String> roles = source.getClaimAsStringList("roles");
+        return issueWith(userId, tenantId.longValue(), email, roles == null ? List.of() : roles);
+    }
+
+    public boolean shouldRefresh(Jwt source) {
+        Instant issuedAt = source.getIssuedAt();
+        Instant expiresAt = source.getExpiresAt();
+        if (issuedAt == null || expiresAt == null) return false;
+        long ttlMs = expiresAt.toEpochMilli() - issuedAt.toEpochMilli();
+        long elapsedMs = Instant.now().toEpochMilli() - issuedAt.toEpochMilli();
+        return elapsedMs * 2 > ttlMs;
+    }
+
+    private IssuedToken issueWith(Long userId, Long tenantId, String email, List<String> roles) {
         Instant now = Instant.now();
         Instant expiresAt = now.plus(props.ttlSeconds(), ChronoUnit.SECONDS);
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .issuer(props.issuer())
             .issuedAt(now)
             .expiresAt(expiresAt)
-            .subject(String.valueOf(user.getId()))
-            .claim("tenantId", user.getTenantId())
-            .claim("email", user.getEmail())
+            .subject(String.valueOf(userId))
+            .claim("tenantId", tenantId)
+            .claim("email", email)
             .claim("roles", roles)
             .build();
         String token = encoder.encode(

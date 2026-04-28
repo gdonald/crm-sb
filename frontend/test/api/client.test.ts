@@ -4,10 +4,10 @@ import { writeSession } from '../../src/auth/session';
 
 const fetchMock = vi.fn();
 
-function jsonResponse(status: number, body: unknown): Response {
+function jsonResponse(status: number, body: unknown, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(extraHeaders ?? {}) },
   });
 }
 
@@ -135,5 +135,45 @@ describe('api client', () => {
 
     await expect(api('/api/v1/me')).rejects.toBeInstanceOf(ApiError);
     expect(localStorage.getItem('crm.session')).toBeNull();
+  });
+
+  it('updates the stored session when X-Refreshed-Token headers are present', async () => {
+    writeSession({
+      token: 'old',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      userId: 1, tenantId: 1,
+      email: 'fred@aol.com',
+      roles: [],
+    });
+    const newExp = new Date(Date.now() + 600_000).toISOString();
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { ok: true }, {
+      'X-Refreshed-Token': 'new-token',
+      'X-Refreshed-Expires-At': newExp,
+    }));
+
+    await api('/api/v1/me');
+
+    const stored = JSON.parse(localStorage.getItem('crm.session') ?? '{}');
+    expect(stored.token).toBe('new-token');
+    expect(stored.expiresAt).toBe(newExp);
+    expect(stored.email).toBe('fred@aol.com');
+  });
+
+  it('ignores partial refresh headers', async () => {
+    writeSession({
+      token: 'old',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      userId: 1, tenantId: 1,
+      email: 'fred@aol.com',
+      roles: [],
+    });
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, { ok: true }, {
+      'X-Refreshed-Token': 'new-token',
+    }));
+
+    await api('/api/v1/me');
+
+    const stored = JSON.parse(localStorage.getItem('crm.session') ?? '{}');
+    expect(stored.token).toBe('old');
   });
 });

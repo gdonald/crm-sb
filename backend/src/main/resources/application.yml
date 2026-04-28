@@ -31,7 +31,7 @@ server:
 crm:
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-please-change-this-to-something-32-bytes-or-longer}
-    ttl-seconds: ${JWT_TTL_SECONDS:3600}
+    ttl-seconds: ${JWT_TTL_SECONDS:259200}
     issuer: crm
 
 management:

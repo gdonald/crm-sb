@@ -31,3 +31,9 @@ export function writeSession(session: Session): void {
 export function clearSession(): void {
   localStorage.removeItem(KEY);
 }
+
+export function refreshSessionToken(token: string, expiresAt: string): void {
+  const current = readSession();
+  if (!current) return;
+  writeSession({ ...current, token, expiresAt });
+}
