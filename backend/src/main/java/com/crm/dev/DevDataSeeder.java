@@ -8,6 +8,8 @@ import com.crm.field.Field;
 import com.crm.field.FieldRepository;
 import com.crm.fieldtype.FieldType;
 import com.crm.fieldtype.FieldTypeRepository;
+import com.crm.followuptype.FollowupType;
+import com.crm.followuptype.FollowupTypeRepository;
 import com.crm.form.Form;
 import com.crm.form.FormRepository;
 import com.crm.formfield.FormField;
@@ -92,11 +94,18 @@ class DevDataSeeder implements CommandLineRunner {
         "url"
     );
 
+    static final List<String> FOLLOWUP_TYPE_NAMES = List.of(
+        "call",
+        "text",
+        "email"
+    );
+
     private final TenantRepository tenants;
     private final UserRepository users;
     private final CompanyRepository companies;
     private final ContactRepository contacts;
     private final FieldTypeRepository fieldTypes;
+    private final FollowupTypeRepository followupTypes;
     private final RoleRepository roles;
     private final UserRoleRepository userRoles;
     private final FieldRepository fields;
@@ -116,6 +125,7 @@ class DevDataSeeder implements CommandLineRunner {
         CompanyRepository companies,
         ContactRepository contacts,
         FieldTypeRepository fieldTypes,
+        FollowupTypeRepository followupTypes,
         RoleRepository roles,
         UserRoleRepository userRoles,
         FieldRepository fields,
@@ -134,6 +144,7 @@ class DevDataSeeder implements CommandLineRunner {
         this.companies = companies;
         this.contacts = contacts;
         this.fieldTypes = fieldTypes;
+        this.followupTypes = followupTypes;
         this.roles = roles;
         this.userRoles = userRoles;
         this.fields = fields;
@@ -154,6 +165,12 @@ class DevDataSeeder implements CommandLineRunner {
         for (String name : FIELD_TYPE_NAMES) {
             if (!fieldTypes.existsByName(name)) {
                 fieldTypes.save(new FieldType(name));
+            }
+        }
+
+        for (String name : FOLLOWUP_TYPE_NAMES) {
+            if (!followupTypes.existsByName(name)) {
+                followupTypes.save(new FollowupType(name));
             }
         }
 

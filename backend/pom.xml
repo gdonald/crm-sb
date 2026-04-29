@@ -148,6 +148,12 @@
 						<exclude>com/crm/field/Field.class</exclude>
 						<exclude>com/crm/fieldtype/FieldType.class</exclude>
 						<exclude>com/crm/fieldtype/FieldTypeResponse.class</exclude>
+						<exclude>com/crm/followup/Followup.class</exclude>
+						<exclude>com/crm/followup/FollowupCreateRequest.class</exclude>
+						<exclude>com/crm/followup/FollowupUpdateRequest.class</exclude>
+						<exclude>com/crm/followup/FollowupResponse.class</exclude>
+						<exclude>com/crm/followuptype/FollowupType.class</exclude>
+						<exclude>com/crm/followuptype/FollowupTypeResponse.class</exclude>
 						<exclude>com/crm/form/Form.class</exclude>
 						<exclude>com/crm/form/FormCreateRequest.class</exclude>
 						<exclude>com/crm/form/FormUpdateRequest.class</exclude>

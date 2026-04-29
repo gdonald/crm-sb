@@ -35,6 +35,7 @@ describe('App (unauthenticated)', () => {
     expect(screen.getByRole('link', { name: /^Sign Up$/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Companies$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Contacts$/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Followups$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Forms$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /^Tenants$/ })).not.toBeInTheDocument();
   });
