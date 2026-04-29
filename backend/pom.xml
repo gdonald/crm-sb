@@ -153,16 +153,25 @@
 						<exclude>com/crm/form/FormUpdateRequest.class</exclude>
 						<exclude>com/crm/form/FormResponse.class</exclude>
 						<exclude>com/crm/form/FormResponse$FieldResponse.class</exclude>
+						<exclude>com/crm/form/FormResponse$GroupResponse.class</exclude>
+						<exclude>com/crm/form/FormResponse$RowResponse.class</exclude>
 						<exclude>com/crm/form/FormResponse$OptionResponse.class</exclude>
 						<exclude>com/crm/formfield/FormField.class</exclude>
 						<exclude>com/crm/formfield/FormFieldCreateRequest.class</exclude>
 						<exclude>com/crm/formfield/FormFieldUpdateRequest.class</exclude>
 						<exclude>com/crm/formfield/FormFieldReorderRequest.class</exclude>
+						<exclude>com/crm/formfieldrecordlarge/FormFieldRecordLarge.class</exclude>
 						<exclude>com/crm/formfieldoption/FormFieldOption.class</exclude>
 						<exclude>com/crm/formfieldoption/FormFieldOptionCreateRequest.class</exclude>
 						<exclude>com/crm/formfieldoption/FormFieldOptionUpdateRequest.class</exclude>
 						<exclude>com/crm/formfieldoption/FormFieldOptionReorderRequest.class</exclude>
 						<exclude>com/crm/formfieldrecord/FormFieldRecord.class</exclude>
+						<exclude>com/crm/formgroup/FormGroup.class</exclude>
+						<exclude>com/crm/formgroup/FormGroupCreateRequest.class</exclude>
+						<exclude>com/crm/formgroup/FormGroupUpdateRequest.class</exclude>
+						<exclude>com/crm/formgroup/FormGroupReorderRequest.class</exclude>
+						<exclude>com/crm/formgrouprow/FormGroupRow.class</exclude>
+						<exclude>com/crm/formgrouprow/FormGroupRowReorderRequest.class</exclude>
 						<exclude>com/crm/formrecord/FormRecord.class</exclude>
 						<exclude>com/crm/formrecord/FormRecordCreateRequest.class</exclude>
 						<exclude>com/crm/formrecord/FormRecordCreateRequest$ValueRequest.class</exclude>

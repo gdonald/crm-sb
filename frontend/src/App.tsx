@@ -93,7 +93,7 @@ export default function App() {
           <Route path="/forms" element={<ProtectedRoute><FormsListPage /></ProtectedRoute>} />
           <Route path="/forms/:id" element={<ProtectedRoute><FormDetailPage /></ProtectedRoute>} />
           <Route path="/forms/:id/edit" element={<ProtectedRoute><FormEditPage /></ProtectedRoute>} />
-          <Route path="/forms/:id/submit" element={<ProtectedRoute><FormSubmitPage /></ProtectedRoute>} />
+          <Route path="/forms/:id/new" element={<ProtectedRoute><FormSubmitPage /></ProtectedRoute>} />
           <Route path="/forms/:id/records" element={<ProtectedRoute><FormRecordsListPage /></ProtectedRoute>} />
           <Route path="/forms/:id/records/:recordId" element={<ProtectedRoute><FormRecordDetailPage /></ProtectedRoute>} />
 

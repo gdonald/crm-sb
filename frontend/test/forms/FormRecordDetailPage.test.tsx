@@ -6,11 +6,17 @@ import { jsonResponse, renderWithProviders } from '../test-utils';
 
 const fetchMock = vi.fn();
 
-const formResponse = (overrides: { fields?: unknown[] } = {}) => jsonResponse(200, {
-  id: 1, name: 'Contact Us', active: true, recordCount: 1,
-  fields: overrides.fields ?? [],
-  createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
-});
+const formResponse = (overrides: { fields?: unknown[] } = {}) => {
+  const fields = overrides.fields ?? [];
+  return jsonResponse(200, {
+    id: 1, name: 'Contact Us', active: true, recordCount: 1,
+    groups: fields.length === 0 ? [] : [{
+      id: 100, title: null, position: 0,
+      rows: [{ id: 200, position: 0, fields }],
+    }],
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  });
+};
 
 const recordResponse = (overrides: { values?: unknown[] } = {}) => jsonResponse(200, {
   id: 100, formId: 1, userId: 7,

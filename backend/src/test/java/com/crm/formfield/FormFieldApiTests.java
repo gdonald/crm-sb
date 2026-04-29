@@ -42,7 +42,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void addField_returnsCreatedFieldWithEmptyOptions() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        addField(token, formId, textTypeId, "msg", "Message")
+        long rowId = ensureRow(token, formId);
+        addField(token, formId, rowId, textTypeId, "msg", "Message")
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.id").isNumber())
             .andExpect(jsonPath("$.fieldTypeName").value("text"))
@@ -53,12 +54,13 @@ class FormFieldApiTests extends IntegrationTestBase {
     }
 
     @Test
-    void addField_appendsAtNextPosition() throws Exception {
+    void addField_appendsAtNextPositionInRow() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Multi");
-        addField(token, formId, textTypeId, "first", "First")
+        long rowId = ensureRow(token, formId);
+        addField(token, formId, rowId, textTypeId, "first", "First")
             .andExpect(jsonPath("$.position").value(0));
-        addField(token, formId, textTypeId, "second", "Second")
+        addField(token, formId, rowId, textTypeId, "second", "Second")
             .andExpect(jsonPath("$.position").value(1));
     }
 
@@ -66,7 +68,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void addField_unknownFieldType_returns400() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Bad");
-        mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields"), token)
+        long rowId = ensureRow(token, formId);
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldTypeId":999999,"name":"x","label":"X","placeholder":"","help":""}
@@ -77,7 +80,33 @@ class FormFieldApiTests extends IntegrationTestBase {
     @Test
     void addField_unknownForm_returns404() throws Exception {
         String token = signupAndGetToken();
-        mvc.perform(authed(post("/api/v1/forms/999999/fields"), token)
+        mvc.perform(authed(post("/api/v1/forms/999999/rows/1/fields"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"fieldTypeId":%d,"name":"x","label":"X","placeholder":"","help":""}
+                    """.formatted(textTypeId)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addField_unknownRow_returns404() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createForm(token, "Form");
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/999999/fields"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"fieldTypeId":%d,"name":"x","label":"X","placeholder":"","help":""}
+                    """.formatted(textTypeId)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addField_rowFromOtherForm_returns404() throws Exception {
+        String token = signupAndGetToken();
+        long formA = createForm(token, "A");
+        long formB = createForm(token, "B");
+        long rowInA = ensureRow(token, formA);
+        mvc.perform(authed(post("/api/v1/forms/" + formB + "/rows/" + rowInA + "/fields"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldTypeId":%d,"name":"x","label":"X","placeholder":"","help":""}
@@ -90,7 +119,8 @@ class FormFieldApiTests extends IntegrationTestBase {
         String tokenA = signupAndGetToken();
         String tokenB = signupAndGetToken();
         long formId = createForm(tokenA, "A");
-        mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields"), tokenB)
+        long rowId = ensureRow(tokenA, formId);
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields"), tokenB)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldTypeId":%d,"name":"x","label":"X","placeholder":"","help":""}
@@ -102,8 +132,9 @@ class FormFieldApiTests extends IntegrationTestBase {
     void addField_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Locked");
+        long rowId = ensureRow(token, formId);
         activate(token, formId);
-        mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields"), token)
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldTypeId":%d,"name":"x","label":"X","placeholder":"","help":""}
@@ -115,7 +146,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void addField_blankLabel_returns400() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields"), token)
+        long rowId = ensureRow(token, formId);
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldTypeId":%d,"name":"x","label":"","placeholder":"","help":""}
@@ -127,7 +159,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateField_modifiesAttrs() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, textTypeId, "x", "X");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, textTypeId, "x", "X");
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -144,7 +177,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateField_sameTypeId_doesNotTriggerOptionDrop() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         addOption(token, formId, fieldId, "A");
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId), token)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -160,7 +194,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateField_changesType() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, textTypeId, "x", "X");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, textTypeId, "x", "X");
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -174,7 +209,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateField_keepsOptionsWhenNotChangingType() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         addOption(token, formId, fieldId, "A");
         addOption(token, formId, fieldId, "B");
 
@@ -194,7 +230,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateField_changingFromOptionTypeDropsOptions() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         addOption(token, formId, fieldId, "A");
         addOption(token, formId, fieldId, "B");
 
@@ -211,13 +248,29 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateField_unknownFieldType_returns400() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, textTypeId, "x", "X");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, textTypeId, "x", "X");
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldTypeId":999999}
                     """))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateField_fieldFromOtherForm_returns404() throws Exception {
+        String token = signupAndGetToken();
+        long formA = createForm(token, "A");
+        long rowA = ensureRow(token, formA);
+        long fieldInA = addFieldId(token, formA, rowA, textTypeId, "x", "X");
+        long formB = createForm(token, "B");
+        mvc.perform(authed(patch("/api/v1/forms/" + formB + "/fields/" + fieldInA), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name":"y"}
+                    """))
+            .andExpect(status().isNotFound());
     }
 
     @Test
@@ -243,7 +296,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateField_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, textTypeId, "x", "X");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, textTypeId, "x", "X");
         activate(token, formId);
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId), token)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -257,26 +311,28 @@ class FormFieldApiTests extends IntegrationTestBase {
     void deleteField_compactsRemainingPositions() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long a = addFieldId(token, formId, textTypeId, "a", "A");
-        long b = addFieldId(token, formId, textTypeId, "b", "B");
-        long c = addFieldId(token, formId, textTypeId, "c", "C");
+        long rowId = ensureRow(token, formId);
+        long a = addFieldId(token, formId, rowId, textTypeId, "a", "A");
+        long b = addFieldId(token, formId, rowId, textTypeId, "b", "B");
+        long c = addFieldId(token, formId, rowId, textTypeId, "c", "C");
 
         mvc.perform(authed(delete("/api/v1/forms/" + formId + "/fields/" + b), token))
             .andExpect(status().isNoContent());
 
         mvc.perform(authed(get("/api/v1/forms/" + formId), token))
-            .andExpect(jsonPath("$.fields", hasSize(2)))
-            .andExpect(jsonPath("$.fields[0].id").value(a))
-            .andExpect(jsonPath("$.fields[0].position").value(0))
-            .andExpect(jsonPath("$.fields[1].id").value(c))
-            .andExpect(jsonPath("$.fields[1].position").value(1));
+            .andExpect(jsonPath("$.groups[0].rows[0].fields", hasSize(2)))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].id").value(a))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].position").value(0))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[1].id").value(c))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[1].position").value(1));
     }
 
     @Test
     void deleteField_alsoDeletesOptions() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         addOption(token, formId, fieldId, "A");
 
         mvc.perform(authed(delete("/api/v1/forms/" + formId + "/fields/" + fieldId), token))
@@ -287,7 +343,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void deleteField_withSubmittedRecords_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, textTypeId, "msg", "Message");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, textTypeId, "msg", "Message");
         mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -310,21 +367,23 @@ class FormFieldApiTests extends IntegrationTestBase {
     void deleteField_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, textTypeId, "x", "X");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, textTypeId, "x", "X");
         activate(token, formId);
         mvc.perform(authed(delete("/api/v1/forms/" + formId + "/fields/" + fieldId), token))
             .andExpect(status().isConflict());
     }
 
     @Test
-    void reorderFields_changesPositions() throws Exception {
+    void reorderFields_changesPositionsWithinRow() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long a = addFieldId(token, formId, textTypeId, "a", "A");
-        long b = addFieldId(token, formId, textTypeId, "b", "B");
-        long c = addFieldId(token, formId, textTypeId, "c", "C");
+        long rowId = ensureRow(token, formId);
+        long a = addFieldId(token, formId, rowId, textTypeId, "a", "A");
+        long b = addFieldId(token, formId, rowId, textTypeId, "b", "B");
+        long c = addFieldId(token, formId, rowId, textTypeId, "c", "C");
 
-        mvc.perform(authed(put("/api/v1/forms/" + formId + "/fields/order"), token)
+        mvc.perform(authed(put("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields/order"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldIds":[%d,%d,%d]}
@@ -339,10 +398,11 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderFields_mismatchedList_returns400() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long a = addFieldId(token, formId, textTypeId, "a", "A");
-        addFieldId(token, formId, textTypeId, "b", "B");
+        long rowId = ensureRow(token, formId);
+        long a = addFieldId(token, formId, rowId, textTypeId, "a", "A");
+        addFieldId(token, formId, rowId, textTypeId, "b", "B");
 
-        mvc.perform(authed(put("/api/v1/forms/" + formId + "/fields/order"), token)
+        mvc.perform(authed(put("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields/order"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldIds":[%d]}
@@ -354,10 +414,11 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderFields_unknownIdInList_returns400() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long a = addFieldId(token, formId, textTypeId, "a", "A");
-        addFieldId(token, formId, textTypeId, "b", "B");
+        long rowId = ensureRow(token, formId);
+        long a = addFieldId(token, formId, rowId, textTypeId, "a", "A");
+        addFieldId(token, formId, rowId, textTypeId, "b", "B");
 
-        mvc.perform(authed(put("/api/v1/forms/" + formId + "/fields/order"), token)
+        mvc.perform(authed(put("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields/order"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldIds":[%d,999999]}
@@ -369,10 +430,11 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderFields_keepingOrder_isNoop() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long a = addFieldId(token, formId, textTypeId, "a", "A");
-        long b = addFieldId(token, formId, textTypeId, "b", "B");
+        long rowId = ensureRow(token, formId);
+        long a = addFieldId(token, formId, rowId, textTypeId, "a", "A");
+        long b = addFieldId(token, formId, rowId, textTypeId, "b", "B");
 
-        mvc.perform(authed(put("/api/v1/forms/" + formId + "/fields/order"), token)
+        mvc.perform(authed(put("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields/order"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldIds":[%d,%d]}
@@ -388,9 +450,10 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderFields_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long a = addFieldId(token, formId, textTypeId, "a", "A");
+        long rowId = ensureRow(token, formId);
+        long a = addFieldId(token, formId, rowId, textTypeId, "a", "A");
         activate(token, formId);
-        mvc.perform(authed(put("/api/v1/forms/" + formId + "/fields/order"), token)
+        mvc.perform(authed(put("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields/order"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"fieldIds":[%d]}
@@ -399,10 +462,23 @@ class FormFieldApiTests extends IntegrationTestBase {
     }
 
     @Test
+    void reorderFields_unknownRow_returns404() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createForm(token, "Form");
+        mvc.perform(authed(put("/api/v1/forms/" + formId + "/rows/999999/fields/order"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"fieldIds":[]}
+                    """))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void addOption_succeedsForSelect() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -425,7 +501,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void addOption_succeedsForRadio() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, radioTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, radioTypeId, "pick", "Pick");
         mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -438,7 +515,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void addOption_failsForTextField() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, textTypeId, "x", "X");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, textTypeId, "x", "X");
         mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -474,7 +552,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void addOption_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         activate(token, formId);
         mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options"), token)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -488,7 +567,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateOption_changesName() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long optionId = addOption(token, formId, fieldId, "Old");
 
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options/" + optionId), token)
@@ -504,7 +584,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateOption_unknownOption_returns404() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options/999999"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
@@ -529,7 +610,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void updateOption_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long optionId = addOption(token, formId, fieldId, "A");
         activate(token, formId);
         mvc.perform(authed(patch("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options/" + optionId), token)
@@ -544,7 +626,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void deleteOption_compactsRemainingPositions() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long a = addOption(token, formId, fieldId, "A");
         long b = addOption(token, formId, fieldId, "B");
         long c = addOption(token, formId, fieldId, "C");
@@ -553,18 +636,19 @@ class FormFieldApiTests extends IntegrationTestBase {
             .andExpect(status().isNoContent());
 
         mvc.perform(authed(get("/api/v1/forms/" + formId), token))
-            .andExpect(jsonPath("$.fields[0].options", hasSize(2)))
-            .andExpect(jsonPath("$.fields[0].options[0].id").value(a))
-            .andExpect(jsonPath("$.fields[0].options[0].position").value(0))
-            .andExpect(jsonPath("$.fields[0].options[1].id").value(c))
-            .andExpect(jsonPath("$.fields[0].options[1].position").value(1));
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options", hasSize(2)))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options[0].id").value(a))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options[0].position").value(0))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options[1].id").value(c))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options[1].position").value(1));
     }
 
     @Test
     void deleteOption_unknown_returns404() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         mvc.perform(authed(delete("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options/999999"), token))
             .andExpect(status().isNotFound());
     }
@@ -593,7 +677,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void deleteOption_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long optionId = addOption(token, formId, fieldId, "A");
         activate(token, formId);
         mvc.perform(authed(delete("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options/" + optionId), token))
@@ -604,7 +689,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderOptions_changesPositions() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long a = addOption(token, formId, fieldId, "A");
         long b = addOption(token, formId, fieldId, "B");
         long c = addOption(token, formId, fieldId, "C");
@@ -624,7 +710,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderOptions_mismatched_returns400() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long a = addOption(token, formId, fieldId, "A");
         addOption(token, formId, fieldId, "B");
 
@@ -640,7 +727,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderOptions_unknownIdInList_returns400() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long a = addOption(token, formId, fieldId, "A");
         addOption(token, formId, fieldId, "B");
 
@@ -656,7 +744,8 @@ class FormFieldApiTests extends IntegrationTestBase {
     void reorderOptions_activeForm_returns409() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         long a = addOption(token, formId, fieldId, "A");
         activate(token, formId);
         mvc.perform(authed(put("/api/v1/forms/" + formId + "/fields/" + fieldId + "/options/order"), token)
@@ -671,15 +760,16 @@ class FormFieldApiTests extends IntegrationTestBase {
     void getForm_includesOptionsOnSelectField() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Form");
-        long fieldId = addFieldId(token, formId, selectTypeId, "pick", "Pick");
+        long rowId = ensureRow(token, formId);
+        long fieldId = addFieldId(token, formId, rowId, selectTypeId, "pick", "Pick");
         addOption(token, formId, fieldId, "Red");
         addOption(token, formId, fieldId, "Blue");
 
         mvc.perform(authed(get("/api/v1/forms/" + formId), token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.fields[0].options", hasSize(2)))
-            .andExpect(jsonPath("$.fields[0].options[0].name").value("Red"))
-            .andExpect(jsonPath("$.fields[0].options[1].name").value("Blue"));
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options", hasSize(2)))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options[0].name").value("Red"))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].options[1].name").value("Blue"));
     }
 
     private long createForm(String token, String name) throws Exception {
@@ -693,18 +783,31 @@ class FormFieldApiTests extends IntegrationTestBase {
         return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
     }
 
+    private long ensureRow(String token, long formId) throws Exception {
+        MvcResult groupRes = mvc.perform(authed(post("/api/v1/forms/" + formId + "/groups"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long groupId = json.readTree(groupRes.getResponse().getContentAsString()).get("id").asLong();
+        MvcResult rowRes = mvc.perform(authed(post("/api/v1/forms/" + formId + "/groups/" + groupId + "/rows"), token))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(rowRes.getResponse().getContentAsString()).get("id").asLong();
+    }
+
     private org.springframework.test.web.servlet.ResultActions addField(
-        String token, long formId, Long typeId, String name, String label
+        String token, long formId, long rowId, Long typeId, String name, String label
     ) throws Exception {
-        return mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields"), token)
+        return mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields"), token)
             .contentType(MediaType.APPLICATION_JSON)
             .content("""
                 {"fieldTypeId":%d,"name":"%s","label":"%s","placeholder":"","help":""}
                 """.formatted(typeId, name, label)));
     }
 
-    private long addFieldId(String token, long formId, Long typeId, String name, String label) throws Exception {
-        MvcResult res = addField(token, formId, typeId, name, label).andExpect(status().isCreated()).andReturn();
+    private long addFieldId(String token, long formId, long rowId, Long typeId, String name, String label) throws Exception {
+        MvcResult res = addField(token, formId, rowId, typeId, name, label).andExpect(status().isCreated()).andReturn();
         return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
     }
 

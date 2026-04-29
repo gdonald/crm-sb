@@ -19,7 +19,7 @@ function pagedForms(
     content: content.map((f) => ({
       id: f.id, name: f.name, active: f.active ?? true,
       recordCount: f.recordCount ?? 0,
-      fields: [],
+      groups: [],
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     })),
     page: { size: 20, number: 0, totalElements: content.length, totalPages },
@@ -50,7 +50,7 @@ describe('FormsListPage', () => {
 
     const fillOutLinks = screen.getAllByRole('link', { name: /fill out/i });
     expect(fillOutLinks).toHaveLength(2);
-    expect(fillOutLinks[0]).toHaveAttribute('href', '/forms/1/submit');
+    expect(fillOutLinks[0]).toHaveAttribute('href', '/forms/1/new');
 
     const recordsLinks = screen.getAllByRole('link', { name: /records \(/i });
     expect(recordsLinks).toHaveLength(2);
@@ -102,7 +102,7 @@ describe('FormsListPage', () => {
     fetchMock
       .mockResolvedValueOnce(pagedForms([]))
       .mockResolvedValueOnce(jsonResponse(201, {
-        id: 42, name: 'New Form', active: false, recordCount: 0, fields: [],
+        id: 42, name: 'New Form', active: false, recordCount: 0, groups: [],
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }));
 

@@ -1,7 +1,7 @@
 import { Alert, Card, Container, Spinner, Table } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { getForm, getFormRecord } from './api';
+import { flattenFields, getForm, getFormRecord } from './api';
 import type { FormField } from './api';
 
 const COLOR_HEX = /^#[0-9a-fA-F]{6}$/;
@@ -29,7 +29,7 @@ export default function FormRecordDetailPage() {
 
   const f = formQuery.data;
   const r = recordQuery.data;
-  const formFieldById = new Map<number, FormField>(f.fields.map((ff) => [ff.id, ff]));
+  const formFieldById = new Map<number, FormField>(flattenFields(f).map((ff) => [ff.id, ff]));
 
   return (
     <Container className="mt-4">

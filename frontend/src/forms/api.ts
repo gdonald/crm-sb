@@ -24,12 +24,25 @@ export interface FormField {
   options: FormFieldOption[];
 }
 
+export interface FormGroupRow {
+  id: number;
+  position: number;
+  fields: FormField[];
+}
+
+export interface FormGroup {
+  id: number;
+  title: string;
+  position: number;
+  rows: FormGroupRow[];
+}
+
 export interface CrmForm {
   id: number;
   name: string;
   active: boolean;
   recordCount: number;
-  fields: FormField[];
+  groups: FormGroup[];
   createdAt: string;
   updatedAt: string;
 }
@@ -65,8 +78,17 @@ interface RawFormField extends Omit<FormField, 'placeholder' | 'help' | 'options
   options: FormFieldOption[] | null;
 }
 
-interface RawForm extends Omit<CrmForm, 'fields'> {
-  fields: RawFormField[];
+interface RawFormGroupRow extends Omit<FormGroupRow, 'fields'> {
+  fields: RawFormField[] | null;
+}
+
+interface RawFormGroup extends Omit<FormGroup, 'title' | 'rows'> {
+  title: string | null;
+  rows: RawFormGroupRow[] | null;
+}
+
+interface RawForm extends Omit<CrmForm, 'groups'> {
+  groups: RawFormGroup[];
 }
 
 function normalizeField(f: RawFormField): FormField {
@@ -78,8 +100,20 @@ function normalizeField(f: RawFormField): FormField {
   };
 }
 
+function normalizeRow(r: RawFormGroupRow): FormGroupRow {
+  return { ...r, fields: (r.fields ?? []).map(normalizeField) };
+}
+
+function normalizeGroup(g: RawFormGroup): FormGroup {
+  return {
+    ...g,
+    title: g.title ?? '',
+    rows: (g.rows ?? []).map(normalizeRow),
+  };
+}
+
 function normalizeForm(f: RawForm): CrmForm {
-  return { ...f, fields: f.fields.map(normalizeField) };
+  return { ...f, groups: f.groups.map(normalizeGroup) };
 }
 
 export async function listForms(page = 0, size = 20): Promise<PagedModel<CrmForm>> {
@@ -106,8 +140,51 @@ export function deleteForm(id: number): Promise<void> {
   return api(`/api/v1/forms/${id}`, { method: 'DELETE' });
 }
 
-export async function addField(formId: number, input: FieldInput): Promise<FormField> {
-  const raw = await api<RawFormField>(`/api/v1/forms/${formId}/fields`, {
+export async function addGroup(formId: number, title?: string): Promise<FormGroup> {
+  const raw = await api<RawFormGroup>(`/api/v1/forms/${formId}/groups`, {
+    method: 'POST',
+    body: JSON.stringify({ title: title ?? null }),
+  });
+  return normalizeGroup(raw);
+}
+
+export async function updateGroup(formId: number, groupId: number, title: string): Promise<FormGroup> {
+  const raw = await api<RawFormGroup>(`/api/v1/forms/${formId}/groups/${groupId}`, {
+    method: 'PATCH', body: JSON.stringify({ title }),
+  });
+  return normalizeGroup(raw);
+}
+
+export function deleteGroup(formId: number, groupId: number): Promise<void> {
+  return api(`/api/v1/forms/${formId}/groups/${groupId}`, { method: 'DELETE' });
+}
+
+export async function reorderGroups(formId: number, groupIds: number[]): Promise<CrmForm> {
+  return normalizeForm(await api<RawForm>(`/api/v1/forms/${formId}/groups/order`, {
+    method: 'PUT', body: JSON.stringify({ groupIds }),
+  }));
+}
+
+export async function addRow(formId: number, groupId: number): Promise<FormGroupRow> {
+  const raw = await api<RawFormGroupRow>(`/api/v1/forms/${formId}/groups/${groupId}/rows`, {
+    method: 'POST',
+  });
+  return normalizeRow(raw);
+}
+
+export function deleteRow(formId: number, groupId: number, rowId: number): Promise<void> {
+  return api(`/api/v1/forms/${formId}/groups/${groupId}/rows/${rowId}`, { method: 'DELETE' });
+}
+
+export async function reorderRows(formId: number, groupId: number, rowIds: number[]): Promise<FormGroup> {
+  const raw = await api<RawFormGroup>(`/api/v1/forms/${formId}/groups/${groupId}/rows/order`, {
+    method: 'PUT', body: JSON.stringify({ rowIds }),
+  });
+  return normalizeGroup(raw);
+}
+
+export async function addField(formId: number, rowId: number, input: FieldInput): Promise<FormField> {
+  const raw = await api<RawFormField>(`/api/v1/forms/${formId}/rows/${rowId}/fields`, {
     method: 'POST',
     body: JSON.stringify({
       fieldTypeId: input.fieldTypeId,
@@ -133,10 +210,11 @@ export function deleteField(formId: number, fieldId: number): Promise<void> {
   return api(`/api/v1/forms/${formId}/fields/${fieldId}`, { method: 'DELETE' });
 }
 
-export async function reorderFields(formId: number, fieldIds: number[]): Promise<CrmForm> {
-  return normalizeForm(await api<RawForm>(`/api/v1/forms/${formId}/fields/order`, {
+export async function reorderFields(formId: number, rowId: number, fieldIds: number[]): Promise<FormGroupRow> {
+  const raw = await api<RawFormGroupRow>(`/api/v1/forms/${formId}/rows/${rowId}/fields/order`, {
     method: 'PUT', body: JSON.stringify({ fieldIds }),
-  }));
+  });
+  return normalizeRow(raw);
 }
 
 export function addFieldOption(
@@ -233,4 +311,10 @@ export async function listFormRecords(formId: number, page = 0, size = 20): Prom
 
 export async function getFormRecord(formId: number, recordId: number): Promise<FormRecord> {
   return normalizeRecord(await api<RawFormRecord>(`/api/v1/forms/${formId}/records/${recordId}`));
+}
+
+export function flattenFields(form: CrmForm): FormField[] {
+  const out: FormField[] = [];
+  for (const g of form.groups) for (const r of g.rows) for (const f of r.fields) out.push(f);
+  return out;
 }

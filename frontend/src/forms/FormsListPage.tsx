@@ -86,7 +86,7 @@ export default function FormsListPage() {
                     <Link to={`/forms/${f.id}/records`} className="btn btn-sm btn-secondary me-2">
                       <i className="bi bi-list-ul me-1"></i>Records ({f.recordCount})
                     </Link>
-                    <Link to={`/forms/${f.id}/submit`} className="btn btn-sm btn-primary"><i className="bi bi-pencil-square me-1"></i>Fill out</Link>
+                    <Link to={`/forms/${f.id}/new`} className="btn btn-sm btn-primary"><i className="bi bi-pencil-square me-1"></i>Fill out</Link>
                   </td>
                 </tr>
               ))}

@@ -7,14 +7,19 @@ import { jsonResponse, noContentResponse, renderWithProviders } from '../test-ut
 const fetchMock = vi.fn();
 
 function formResponse(overrides: { fields?: unknown[]; active?: boolean; name?: string } = {}) {
+  const fields = overrides.fields ?? [{
+    id: 9, fieldTypeId: 1, fieldTypeName: 'select',
+    name: 'pick', label: 'Pick', placeholder: null, help: null, position: 0,
+    options: [{ id: 1, name: 'Red', position: 0 }, { id: 2, name: 'Blue', position: 1 }],
+  }];
   return jsonResponse(200, {
     id: 1,
     name: overrides.name ?? 'Contact Us',
     active: overrides.active ?? false,
-    fields: overrides.fields ?? [{
-      id: 9, fieldTypeId: 1, fieldTypeName: 'select',
-      name: 'pick', label: 'Pick', placeholder: null, help: null, position: 0,
-      options: [{ id: 1, name: 'Red', position: 0 }, { id: 2, name: 'Blue', position: 1 }],
+    recordCount: 0,
+    groups: fields.length === 0 ? [] : [{
+      id: 100, title: null, position: 0,
+      rows: [{ id: 200, position: 0, fields }],
     }],
     createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
   });
@@ -75,8 +80,8 @@ describe('FormDetailPage', () => {
     fetchMock
       .mockResolvedValueOnce(formResponse({ active: false }))
       .mockResolvedValueOnce(jsonResponse(200, {
-        id: 1, name: 'Contact Us', active: true,
-        fields: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+        id: 1, name: 'Contact Us', active: true, recordCount: 0,
+        groups: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }))
       .mockResolvedValue(formResponse({ active: true }));
 
@@ -96,8 +101,8 @@ describe('FormDetailPage', () => {
     fetchMock
       .mockResolvedValueOnce(formResponse({ active: true }))
       .mockResolvedValueOnce(jsonResponse(200, {
-        id: 1, name: 'Contact Us', active: false,
-        fields: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+        id: 1, name: 'Contact Us', active: false, recordCount: 0,
+        groups: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }))
       .mockResolvedValue(formResponse({ active: false }));
 

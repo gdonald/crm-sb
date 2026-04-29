@@ -8,10 +8,23 @@ public record FormResponse(
     String name,
     boolean active,
     long recordCount,
-    List<FieldResponse> fields,
+    List<GroupResponse> groups,
     Instant createdAt,
     Instant updatedAt
 ) {
+    public record GroupResponse(
+        Long id,
+        String title,
+        int position,
+        List<RowResponse> rows
+    ) {}
+
+    public record RowResponse(
+        Long id,
+        int position,
+        List<FieldResponse> fields
+    ) {}
+
     public record FieldResponse(
         Long id,
         Long fieldTypeId,

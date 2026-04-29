@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Container, Form, Spinner } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from 'react-bootstrap';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { getForm, submitForm } from './api';
-import type { FormField } from './api';
+import { flattenFields, getForm, submitForm } from './api';
+import type { FormField, FormGroup, FormGroupRow } from './api';
 
 type CheckboxesMap = Record<string, 0 | 1>;
 type FieldValue = string | boolean | CheckboxesMap;
@@ -53,13 +53,13 @@ export default function FormSubmitPage() {
   useEffect(() => {
     if (formQuery.data) {
       reset(Object.fromEntries(
-        formQuery.data.fields.map((f) => [String(f.id), defaultValueFor(f)]),
+        flattenFields(formQuery.data).map((f) => [String(f.id), defaultValueFor(f)]),
       ));
     }
   }, [formQuery.data, reset]);
 
   const mutation = useMutation({
-    mutationFn: (values: FieldValues) => submitForm(formId, formQuery.data!.fields.map((f) => ({
+    mutationFn: (values: FieldValues) => submitForm(formId, flattenFields(formQuery.data!).map((f) => ({
       formFieldId: f.id,
       value: serializeValue(f, values[String(f.id)]),
     }))),
@@ -74,9 +74,10 @@ export default function FormSubmitPage() {
   }
 
   const f = formQuery.data;
+  const allFields = flattenFields(f);
 
   return (
-    <Container style={{ maxWidth: 720 }} className="mt-4">
+    <Container style={{ maxWidth: 960 }} className="mt-4">
       <Card>
         <Card.Body>
           <h2 className="mb-3"><i className="bi bi-pencil-square me-2"></i>{f.name}</h2>
@@ -91,21 +92,24 @@ export default function FormSubmitPage() {
             <Alert variant="danger">{(mutation.error as Error).message}</Alert>
           )}
 
-          {!submitted && f.fields.length === 0 && (
+          {!submitted && allFields.length === 0 && (
             <Alert variant="warning">This form has no fields to fill in.</Alert>
           )}
 
           {!submitted && (
             <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
-              {f.fields.map((field) => (
-                <Form.Group key={field.id} className="mb-3" controlId={`submit-field-${field.id}`}>
-                  {renderField(field, register, watch, setValue)}
-                  {field.help && <Form.Text className="text-muted">{field.help}</Form.Text>}
-                </Form.Group>
+              {f.groups.map((group) => (
+                <SubmitGroup
+                  key={group.id}
+                  group={group}
+                  register={register}
+                  watch={watch}
+                  setValue={setValue}
+                />
               ))}
 
               <div className="d-flex gap-2">
-                <Button size="sm" type="submit" disabled={mutation.isPending || f.fields.length === 0}>
+                <Button size="sm" type="submit" disabled={mutation.isPending || allFields.length === 0}>
                   <i className="bi bi-send me-1"></i>
                   {mutation.isPending ? 'Submitting…' : 'Submit'}
                 </Button>
@@ -116,6 +120,49 @@ export default function FormSubmitPage() {
         </Card.Body>
       </Card>
     </Container>
+  );
+}
+
+interface SubmitGroupProps {
+  group: FormGroup;
+  register: ReturnType<typeof useForm<FieldValues>>['register'];
+  watch: ReturnType<typeof useForm<FieldValues>>['watch'];
+  setValue: ReturnType<typeof useForm<FieldValues>>['setValue'];
+}
+
+function SubmitGroup({ group, register, watch, setValue }: SubmitGroupProps) {
+  return (
+    <div className="mb-4">
+      {group.title && <h6 className="text-muted">{group.title}</h6>}
+      {group.title && <hr className="mt-1" />}
+      {group.rows.map((row) => (
+        <SubmitRow key={row.id} row={row} register={register} watch={watch} setValue={setValue} />
+      ))}
+    </div>
+  );
+}
+
+interface SubmitRowProps {
+  row: FormGroupRow;
+  register: ReturnType<typeof useForm<FieldValues>>['register'];
+  watch: ReturnType<typeof useForm<FieldValues>>['watch'];
+  setValue: ReturnType<typeof useForm<FieldValues>>['setValue'];
+}
+
+function SubmitRow({ row, register, watch, setValue }: SubmitRowProps) {
+  if (row.fields.length === 0) return null;
+  const colMd = Math.max(1, Math.floor(12 / row.fields.length));
+  return (
+    <Row>
+      {row.fields.map((field) => (
+        <Col md={colMd} key={field.id}>
+          <Form.Group className="mb-3" controlId={`submit-field-${field.id}`}>
+            {renderField(field, register, watch, setValue)}
+            {field.help && <Form.Text className="text-muted">{field.help}</Form.Text>}
+          </Form.Group>
+        </Col>
+      ))}
+    </Row>
   );
 }
 

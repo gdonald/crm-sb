@@ -6,14 +6,20 @@ import { jsonResponse, renderWithProviders } from '../test-utils';
 
 const fetchMock = vi.fn();
 
-const formResponse = (overrides: { fields?: unknown[] } = {}) => jsonResponse(200, {
-  id: 1, name: 'Contact Us', active: true,
-  fields: overrides.fields ?? [{
+const formResponse = (overrides: { fields?: unknown[] } = {}) => {
+  const fields = overrides.fields ?? [{
     id: 9, fieldTypeId: 1, fieldTypeName: 'text',
     name: 'msg', label: 'Message', placeholder: 'How can we help?', help: 'Be brief', position: 0,
-  }],
-  createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
-});
+  }];
+  return jsonResponse(200, {
+    id: 1, name: 'Contact Us', active: true, recordCount: 0,
+    groups: fields.length === 0 ? [] : [{
+      id: 100, title: null, position: 0,
+      rows: [{ id: 200, position: 0, fields }],
+    }],
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  });
+};
 
 const submitResponse = (values: { id: number; formFieldId: number; value: string }[]) =>
   jsonResponse(201, {
@@ -25,7 +31,7 @@ describe('FormSubmitPage', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal('location', { ...window.location, pathname: '/forms/1/submit', href: '' });
+    vi.stubGlobal('location', { ...window.location, pathname: '/forms/1/new', href: '' });
     fetchMock.mockReset();
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -36,8 +42,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 50, formFieldId: 9, value: 'Hello' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const input = await screen.findByLabelText('Message');
@@ -60,8 +66,8 @@ describe('FormSubmitPage', () => {
   it('shows a warning and disables submit when the form has no fields', async () => {
     fetchMock.mockResolvedValueOnce(formResponse({ fields: [] }));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     expect(await screen.findByText(/this form has no fields/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^submit$/i })).toBeDisabled();
@@ -72,8 +78,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(formResponse())
       .mockResolvedValueOnce(jsonResponse(400, { message: 'submission rejected' }));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     await screen.findByLabelText('Message');
     fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
@@ -85,8 +91,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(formResponse())
       .mockReturnValueOnce(new Promise(() => {}));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     await screen.findByLabelText('Message');
     fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
@@ -96,8 +102,8 @@ describe('FormSubmitPage', () => {
   it('shows a spinner while loading the form', () => {
     fetchMock.mockReturnValueOnce(new Promise(() => {}));
     const { container } = renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     expect(container.querySelector('.spinner-border')).toBeInTheDocument();
   });
@@ -105,24 +111,30 @@ describe('FormSubmitPage', () => {
   it('surfaces the load error when the form is missing', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(404, { message: 'form not found' }));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     expect(await screen.findByText(/form not found/i)).toBeInTheDocument();
   });
 
   it('renders a field with no help text without breaking', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
-      id: 1, name: 'F', active: true,
-      fields: [{
-        id: 9, fieldTypeId: 1, fieldTypeName: 'text',
-        name: 'a', label: 'A', placeholder: null, help: null, position: 0,
+      id: 1, name: 'F', active: true, recordCount: 0,
+      groups: [{
+        id: 100, title: null, position: 0,
+        rows: [{
+          id: 200, position: 0,
+          fields: [{
+            id: 9, fieldTypeId: 1, fieldTypeName: 'text',
+            name: 'a', label: 'A', placeholder: null, help: null, position: 0,
+          }],
+        }],
       }],
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     }));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     const input = await screen.findByLabelText('A');
     expect(input).not.toHaveAttribute('placeholder');
@@ -140,8 +152,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 60, formFieldId: 11, value: 'true' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const checkbox = await screen.findByLabelText('Subscribe to newsletter');
@@ -179,8 +191,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 70, formFieldId: 21, value }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const input = await screen.findByLabelText('When');
@@ -208,8 +220,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 61, formFieldId: 12, value: 'false' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     await screen.findByLabelText('I agree');
@@ -233,8 +245,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 71, formFieldId: 30, value: 'multi\nline' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const textarea = await screen.findByLabelText('Bio') as HTMLTextAreaElement;
@@ -259,8 +271,8 @@ describe('FormSubmitPage', () => {
       }],
     }));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     const textarea = await screen.findByLabelText('Bio') as HTMLTextAreaElement;
     expect(textarea).not.toHaveAttribute('placeholder');
@@ -281,8 +293,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 80, formFieldId: 40, value: '402' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const select = await screen.findByLabelText('Favorite') as HTMLSelectElement;
@@ -312,8 +324,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 81, formFieldId: 41, value: '' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     await screen.findByLabelText('Favorite');
     fireEvent.click(screen.getByRole('button', { name: /^submit$/i }));
@@ -340,8 +352,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 90, formFieldId: 50, value: '501' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const yes = await screen.findByLabelText('Yes');
@@ -366,8 +378,8 @@ describe('FormSubmitPage', () => {
       }],
     }));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     expect(await screen.findByText('No options.')).toBeInTheDocument();
   });
@@ -387,8 +399,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 100, formFieldId: 60, value: '{"601":1,"602":0}' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const cheese = await screen.findByLabelText('Cheese');
@@ -419,8 +431,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 101, formFieldId: 61, value: '{"611":0}' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const cheese = await screen.findByLabelText('Cheese');
@@ -445,10 +457,57 @@ describe('FormSubmitPage', () => {
       }],
     }));
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
     expect(await screen.findByText('No options.')).toBeInTheDocument();
+  });
+
+  it('renders a group title and divider when the group has a title', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {
+      id: 1, name: 'Titled', active: true, recordCount: 0,
+      groups: [{
+        id: 100, title: 'About You', position: 0,
+        rows: [{
+          id: 200, position: 0,
+          fields: [{
+            id: 9, fieldTypeId: 1, fieldTypeName: 'text',
+            name: 'msg', label: 'Message', placeholder: null, help: null, position: 0,
+          }],
+        }],
+      }],
+      createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+    }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
+    );
+    expect(await screen.findByRole('heading', { level: 6, name: /about you/i })).toBeInTheDocument();
+  });
+
+  it('skips empty rows in the submit form', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {
+      id: 1, name: 'Mixed', active: true, recordCount: 0,
+      groups: [{
+        id: 100, title: null, position: 0,
+        rows: [
+          { id: 200, position: 0, fields: [] },
+          {
+            id: 201, position: 1,
+            fields: [{
+              id: 9, fieldTypeId: 1, fieldTypeName: 'text',
+              name: 'msg', label: 'Message', placeholder: null, help: null, position: 0,
+            }],
+          },
+        ],
+      }],
+      createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+    }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
+    );
+    expect(await screen.findByLabelText('Message')).toBeInTheDocument();
   });
 
   it('renders a number field as a number input and submits the value', async () => {
@@ -462,8 +521,8 @@ describe('FormSubmitPage', () => {
       .mockResolvedValueOnce(submitResponse([{ id: 110, formFieldId: 70, value: '42' }]));
 
     renderWithProviders(
-      <Routes><Route path="/forms/:id/submit" element={<FormSubmitPage />} /></Routes>,
-      '/forms/1/submit',
+      <Routes><Route path="/forms/:id/new" element={<FormSubmitPage />} /></Routes>,
+      '/forms/1/new',
     );
 
     const input = await screen.findByLabelText('Age');

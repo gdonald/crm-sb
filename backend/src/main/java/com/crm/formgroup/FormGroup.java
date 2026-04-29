@@ -1,4 +1,4 @@
-package com.crm.formfieldlargerecord;
+package com.crm.formgroup;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,9 +14,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.time.Instant;
 
 @Entity
-@Table(name = "form_field_large_records")
+@Table(name = "form_groups")
 @EntityListeners(AuditingEntityListener.class)
-public class FormFieldLargeRecord {
+public class FormGroup {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,17 +25,14 @@ public class FormFieldLargeRecord {
     @Column(name = "tenant_id", nullable = false)
     private Long tenantId;
 
-    @Column(name = "form_record_id", nullable = false)
-    private Long formRecordId;
-
-    @Column(name = "form_field_id", nullable = false)
-    private Long formFieldId;
-
-    @Column(name = "user_id", nullable = false)
-    private Long userId;
+    @Column(name = "form_id", nullable = false)
+    private Long formId;
 
     @Column
-    private String value;
+    private String title;
+
+    @Column(nullable = false)
+    private int position;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -45,23 +42,22 @@ public class FormFieldLargeRecord {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected FormFieldLargeRecord() {}
+    protected FormGroup() {}
 
-    public FormFieldLargeRecord(Long tenantId, Long formRecordId, Long formFieldId, Long userId) {
+    public FormGroup(Long tenantId, Long formId, int position) {
         this.tenantId = tenantId;
-        this.formRecordId = formRecordId;
-        this.formFieldId = formFieldId;
-        this.userId = userId;
+        this.formId = formId;
+        this.position = position;
     }
 
     public Long getId() { return id; }
     public Long getTenantId() { return tenantId; }
-    public Long getFormRecordId() { return formRecordId; }
-    public Long getFormFieldId() { return formFieldId; }
-    public Long getUserId() { return userId; }
-    public String getValue() { return value; }
+    public Long getFormId() { return formId; }
+    public String getTitle() { return title; }
+    public int getPosition() { return position; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
-    public void setValue(String value) { this.value = value; }
+    public void setTitle(String title) { this.title = title; }
+    public void setPosition(int position) { this.position = position; }
 }

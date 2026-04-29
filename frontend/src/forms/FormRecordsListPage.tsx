@@ -28,7 +28,7 @@ export default function FormRecordsListPage() {
     <Container className="mt-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <h1 className="h3 mb-0"><i className="bi bi-inbox me-2"></i>{f.name} — submissions</h1>
-        <Link to={`/forms/${formId}/submit`} className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New submission</Link>
+        <Link to={`/forms/${formId}/new`} className="btn btn-sm btn-primary"><i className="bi bi-plus-lg me-1"></i>New submission</Link>
       </div>
 
       {recordsQuery.isLoading && <Spinner animation="border" />}

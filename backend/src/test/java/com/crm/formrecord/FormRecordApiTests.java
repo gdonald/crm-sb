@@ -84,7 +84,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void createsFormRecordWithSubmittedValues() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTextField(token, "Contact Us");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"Hello!"}]}
@@ -124,7 +124,7 @@ class FormRecordApiTests extends IntegrationTestBase {
         String token = signupAndGetToken();
         long formA = createFormWithOneTextField(token, "Form A");
         long formB = createFormWithOneTextField(token, "Form B");
-        long fieldFromB = json.readTree(getForm(token, formB)).get("fields").get(0).get("id").asLong();
+        long fieldFromB = firstFieldId(token, formB);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"x"}]}
@@ -178,7 +178,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void listReturnsRecordsForFormInDescendingOrder() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTextField(token, "Listing");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         submitValue(token, formId, fieldId, "first");
         submitValue(token, formId, fieldId, "second");
@@ -211,7 +211,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void getReturnsSingleRecordWithHydratedValues() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTextField(token, "Detail");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         long recordId = json.readTree(submitValue(token, formId, fieldId, "Howdy!").getResponse().getContentAsString())
             .get("id").asLong();
@@ -228,9 +228,8 @@ class FormRecordApiTests extends IntegrationTestBase {
     void getReturnsValuesSortedByFieldPosition() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithTwoTextFields(token, "Two Field Form");
-        String formJson = getForm(token, formId);
-        long firstFieldId = json.readTree(formJson).get("fields").get(0).get("id").asLong();
-        long secondFieldId = json.readTree(formJson).get("fields").get(1).get("id").asLong();
+        long firstFieldId = fieldIdAt(token, formId, 0);
+        long secondFieldId = fieldIdAt(token, formId, 1);
 
         // Submit values in REVERSE position order to verify the response sorts them
         String body = """
@@ -259,7 +258,7 @@ class FormRecordApiTests extends IntegrationTestBase {
         String token = signupAndGetToken();
         long formA = createFormWithOneTextField(token, "A");
         long formB = createFormWithOneTextField(token, "B");
-        long fieldA = json.readTree(getForm(token, formA)).get("fields").get(0).get("id").asLong();
+        long fieldA = firstFieldId(token, formA);
         long recordIdInA = json.readTree(submitValue(token, formA, fieldA, "x").getResponse().getContentAsString())
             .get("id").asLong();
 
@@ -272,7 +271,7 @@ class FormRecordApiTests extends IntegrationTestBase {
         String tokenA = signupAndGetToken();
         String tokenB = signupAndGetToken();
         long formId = createFormWithOneTextField(tokenA, "Tenant A Detail");
-        long fieldId = json.readTree(getForm(tokenA, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(tokenA, formId);
         long recordId = json.readTree(submitValue(tokenA, formId, fieldId, "x").getResponse().getContentAsString())
             .get("id").asLong();
 
@@ -284,7 +283,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void formListReflectsRecordCount() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTextField(token, "Counted");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         submitValue(token, formId, fieldId, "a");
         submitValue(token, formId, fieldId, "b");
@@ -303,7 +302,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsCheckboxValueAsBooleanString() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneCheckboxField(token, "Subscribe Form");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"true"}]}
@@ -324,17 +323,17 @@ class FormRecordApiTests extends IntegrationTestBase {
 
         mvc.perform(authed(get("/api/v1/forms/" + formId), token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.fields", hasSize(1)))
-            .andExpect(jsonPath("$.fields[0].fieldTypeName").value("checkbox"))
-            .andExpect(jsonPath("$.fields[0].name").value("subscribe"))
-            .andExpect(jsonPath("$.fields[0].label").value("Subscribe"));
+            .andExpect(jsonPath("$.groups[0].rows[0].fields", hasSize(1)))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].fieldTypeName").value("checkbox"))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].name").value("subscribe"))
+            .andExpect(jsonPath("$.groups[0].rows[0].fields[0].label").value("Subscribe"));
     }
 
     @Test
     void persistsValidDateValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Birthday", dateTypeId, "dob", "DOB");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"2026-04-27"}]}
@@ -350,7 +349,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsInvalidDateValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Birthday Bad", dateTypeId, "dob", "DOB");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"not-a-date"}]}
@@ -365,7 +364,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidTimeValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Pick Time", timeTypeId, "at", "At");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"14:30"}]}
@@ -381,7 +380,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsInvalidTimeValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Pick Time Bad", timeTypeId, "at", "At");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"25:99"}]}
@@ -396,7 +395,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidDatetimeValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Pick When", datetimeTypeId, "when", "When");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"2026-04-27T14:30"}]}
@@ -412,7 +411,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsInvalidDatetimeValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Pick When Bad", datetimeTypeId, "when", "When");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"2026-04-27 14:30"}]}
@@ -427,7 +426,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidEmailValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Contact Email", emailTypeId, "email", "Email");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"jane.doe@example.com"}]}
@@ -443,7 +442,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsEmailWithoutAtSign() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad Email 1", emailTypeId, "email", "Email");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"not-an-email"}]}
@@ -458,7 +457,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsEmailWithoutDomain() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad Email 2", emailTypeId, "email", "Email");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"user@example"}]}
@@ -473,7 +472,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsEmailWithSpaces() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad Email 3", emailTypeId, "email", "Email");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"user @example.com"}]}
@@ -488,7 +487,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsEmptyEmailValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Optional Email", emailTypeId, "email", "Email");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":""}]}
@@ -503,7 +502,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidHttpsUrlValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Website", urlTypeId, "site", "Site");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"https://example.com/path?q=1"}]}
@@ -519,7 +518,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidHttpUrlValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Plain Website", urlTypeId, "site", "Site");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"http://example.com"}]}
@@ -535,7 +534,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsUrlWithoutScheme() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad URL 1", urlTypeId, "site", "Site");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"example.com"}]}
@@ -550,7 +549,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsUrlWithUnsupportedScheme() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad URL 2", urlTypeId, "site", "Site");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"ftp://example.com"}]}
@@ -565,7 +564,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsUrlWithoutHost() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad URL 3", urlTypeId, "site", "Site");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"http:nohost"}]}
@@ -580,7 +579,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsUrlWithIllegalCharacters() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad URL 4", urlTypeId, "site", "Site");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"https://exa mple.com"}]}
@@ -595,7 +594,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsEmptyUrlValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Optional URL", urlTypeId, "site", "Site");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":""}]}
@@ -610,7 +609,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidLowercaseColorValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Theme", colorTypeId, "color", "Color");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"#ff8800"}]}
@@ -626,7 +625,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidUppercaseColorValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Theme Upper", colorTypeId, "color", "Color");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"#ABCDEF"}]}
@@ -642,7 +641,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsColorWithoutHash() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad Color 1", colorTypeId, "color", "Color");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"ff8800"}]}
@@ -657,7 +656,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsColorWithShortHex() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad Color 2", colorTypeId, "color", "Color");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"#abc"}]}
@@ -672,7 +671,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsColorWithNonHexCharacters() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad Color 3", colorTypeId, "color", "Color");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"#zzzzzz"}]}
@@ -687,7 +686,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsEmptyColorValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Optional Color", colorTypeId, "color", "Color");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":""}]}
@@ -702,7 +701,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsNullDateValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Optional Date Null", dateTypeId, "dob", "DOB");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":null}]}
@@ -717,7 +716,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsEmptyDateValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Optional Date", dateTypeId, "dob", "DOB");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":""}]}
@@ -732,7 +731,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidNumberValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Age Form", numberTypeId, "age", "Age");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"42"}]}
@@ -748,7 +747,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidDecimalNumberValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Price Form", numberTypeId, "price", "Price");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"19.99"}]}
@@ -764,7 +763,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsInvalidNumberValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bad Number", numberTypeId, "age", "Age");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":"forty-two"}]}
@@ -779,7 +778,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsEmptyNumberValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Optional Number", numberTypeId, "age", "Age");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String body = """
             {"values":[{"formFieldId":%d,"value":""}]}
@@ -794,7 +793,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsTextareaValueInLargeRecord() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Bio Form", textareaTypeId, "bio", "Bio");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
 
         String longText = "x".repeat(1024);
         String body = json.writeValueAsString(java.util.Map.of(
@@ -814,7 +813,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidSelectOptionValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Color Pref", selectTypeId, "fav", "Favorite");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         long optId = addOption(token, formId, fieldId, "Red");
 
         String body = """
@@ -831,7 +830,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsSelectValueThatIsNotAnOption() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Sel Bad Opt", selectTypeId, "fav", "Favorite");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Red");
 
         String body = """
@@ -849,9 +848,8 @@ class FormRecordApiTests extends IntegrationTestBase {
         long formId = createForm(token, "Two Selects");
         addField(token, formId, selectTypeId, "a", "A");
         addField(token, formId, selectTypeId, "b", "B");
-        var formJson = json.readTree(getForm(token, formId));
-        long aFieldId = formJson.get("fields").get(0).get("id").asLong();
-        long bFieldId = formJson.get("fields").get(1).get("id").asLong();
+        long aFieldId = fieldIdAt(token, formId, 0);
+        long bFieldId = fieldIdAt(token, formId, 1);
         long aOptId = addOption(token, formId, aFieldId, "OnlyA");
 
         String body = """
@@ -867,7 +865,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsNonNumericSelectValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Sel Bad NaN", selectTypeId, "fav", "Favorite");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Red");
 
         String body = """
@@ -883,7 +881,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsEmptySelectValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Sel Optional", selectTypeId, "fav", "Favorite");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Red");
 
         String body = """
@@ -899,7 +897,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidRadioOptionValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Radio", radioTypeId, "fav", "Favorite");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         long optId = addOption(token, formId, fieldId, "Yes");
 
         String body = """
@@ -916,7 +914,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsRadioValueThatIsNotAnOption() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Radio Bad", radioTypeId, "fav", "Favorite");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Yes");
 
         String body = """
@@ -932,7 +930,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void persistsValidCheckboxesJsonInLargeRecord() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         long opt1 = addOption(token, formId, fieldId, "Cheese");
         long opt2 = addOption(token, formId, fieldId, "Pepperoni");
 
@@ -953,7 +951,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsCheckboxesValueWithUnknownOption() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings Bad Opt", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Cheese");
 
         String body = json.writeValueAsString(java.util.Map.of(
@@ -970,7 +968,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsCheckboxesValueWithNonObjectJson() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings Bad JSON 1", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Cheese");
 
         String body = json.writeValueAsString(java.util.Map.of(
@@ -987,7 +985,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsCheckboxesValueWithMalformedJson() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings Bad JSON 2", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Cheese");
 
         String body = json.writeValueAsString(java.util.Map.of(
@@ -1004,7 +1002,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsCheckboxesValueWithNonNumericKey() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings Bad Key", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Cheese");
 
         String body = json.writeValueAsString(java.util.Map.of(
@@ -1021,7 +1019,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsCheckboxesValueWithNonBinaryValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings Bad Val", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         long opt1 = addOption(token, formId, fieldId, "Cheese");
 
         String body = json.writeValueAsString(java.util.Map.of(
@@ -1038,7 +1036,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void rejectsCheckboxesValueWithStringFlag() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings Str Flag", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         long opt1 = addOption(token, formId, fieldId, "Cheese");
 
         String body = json.writeValueAsString(java.util.Map.of(
@@ -1055,7 +1053,7 @@ class FormRecordApiTests extends IntegrationTestBase {
     void acceptsEmptyCheckboxesValue() throws Exception {
         String token = signupAndGetToken();
         long formId = createFormWithOneTypedField(token, "Toppings Optional", checkboxesTypeId, "toppings", "Toppings");
-        long fieldId = json.readTree(getForm(token, formId)).get("fields").get(0).get("id").asLong();
+        long fieldId = firstFieldId(token, formId);
         addOption(token, formId, fieldId, "Cheese");
 
         String body = """
@@ -1082,14 +1080,67 @@ class FormRecordApiTests extends IntegrationTestBase {
     }
 
     @Test
+    void recordValuesSortedAcrossGroupsAndRows() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createForm(token, "Multi-group");
+
+        long groupA = addGroup(token, formId);
+        long groupB = addGroup(token, formId);
+        long rowA1 = addRow(token, formId, groupA);
+        long rowA2 = addRow(token, formId, groupA);
+        long rowB1 = addRow(token, formId, groupB);
+        long fA1 = addTextField(token, formId, rowA1, "a1", "A1");
+        long fA2 = addTextField(token, formId, rowA2, "a2", "A2");
+        long fB1 = addTextField(token, formId, rowB1, "b1", "B1");
+
+        // Submit values out of walk order to verify the response sorts them.
+        String body = """
+            {"values":[
+              {"formFieldId":%d,"value":"b1-val"},
+              {"formFieldId":%d,"value":"a2-val"},
+              {"formFieldId":%d,"value":"a1-val"}
+            ]}
+            """.formatted(fB1, fA2, fA1);
+
+        long recordId = json.readTree(mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+            .get("id").asLong();
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records/" + recordId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.values", hasSize(3)))
+            .andExpect(jsonPath("$.values[0].value").value("a1-val"))
+            .andExpect(jsonPath("$.values[1].value").value("a2-val"))
+            .andExpect(jsonPath("$.values[2].value").value("b1-val"));
+    }
+
+    @Test
+    void getRecord_onFormWithGroupButNoRows_returnsEmptyValues() throws Exception {
+        String token = signupAndGetToken();
+        long formId = createForm(token, "Skeleton");
+        addGroup(token, formId);
+
+        long recordId = json.readTree(mvc.perform(authed(post("/api/v1/forms/" + formId + "/records"), token)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"values":[]}
+                    """))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+            .get("id").asLong();
+
+        mvc.perform(authed(get("/api/v1/forms/" + formId + "/records/" + recordId), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.values", hasSize(0)));
+    }
+
+    @Test
     void mixesSmallAndLargeRecordsInOneSubmission() throws Exception {
         String token = signupAndGetToken();
         long formId = createForm(token, "Mixed");
         addField(token, formId, textTypeId, "name", "Name");
         addField(token, formId, textareaTypeId, "bio", "Bio");
-        var fieldsJson = json.readTree(getForm(token, formId)).get("fields");
-        long nameFieldId = fieldsJson.get(0).get("id").asLong();
-        long bioFieldId = fieldsJson.get(1).get("id").asLong();
+        long nameFieldId = fieldIdAt(token, formId, 0);
+        long bioFieldId = fieldIdAt(token, formId, 1);
 
         String body = json.writeValueAsString(java.util.Map.of(
             "values",
@@ -1169,12 +1220,70 @@ class FormRecordApiTests extends IntegrationTestBase {
     }
 
     private void addField(String token, long formId, Long typeId, String name, String label) throws Exception {
+        long rowId = ensureRow(token, formId);
         String body = """
             {"fieldTypeId":%d,"name":"%s","label":"%s","placeholder":"","help":""}
             """.formatted(typeId, name, label);
-        mvc.perform(authed(post("/api/v1/forms/" + formId + "/fields"), token)
+        mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields"), token)
                 .contentType(MediaType.APPLICATION_JSON).content(body))
             .andExpect(status().isCreated());
+    }
+
+    private long addGroup(String token, long formId) throws Exception {
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms/" + formId + "/groups"), token)
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private long addRow(String token, long formId, long groupId) throws Exception {
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms/" + formId + "/groups/" + groupId + "/rows"), token))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private long addTextField(String token, long formId, long rowId, String name, String label) throws Exception {
+        MvcResult res = mvc.perform(authed(post("/api/v1/forms/" + formId + "/rows/" + rowId + "/fields"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"fieldTypeId":%d,"name":"%s","label":"%s","placeholder":"","help":""}
+                    """.formatted(textTypeId, name, label)))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private long ensureRow(String token, long formId) throws Exception {
+        var formNode = json.readTree(getForm(token, formId));
+        var groups = formNode.get("groups");
+        long groupId;
+        if (groups != null && groups.size() > 0) {
+            groupId = groups.get(0).get("id").asLong();
+            var rows = groups.get(0).get("rows");
+            if (rows != null && rows.size() > 0) return rows.get(0).get("id").asLong();
+        } else {
+            MvcResult groupRes = mvc.perform(authed(post("/api/v1/forms/" + formId + "/groups"), token)
+                    .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+            groupId = json.readTree(groupRes.getResponse().getContentAsString()).get("id").asLong();
+        }
+        MvcResult rowRes = mvc.perform(authed(post("/api/v1/forms/" + formId + "/groups/" + groupId + "/rows"), token))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(rowRes.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private long firstFieldId(String token, long formId) throws Exception {
+        return fieldIdAt(token, formId, 0);
+    }
+
+    private long fieldIdAt(String token, long formId, int index) throws Exception {
+        var formNode = json.readTree(getForm(token, formId));
+        var fields = formNode.get("groups").get(0).get("rows").get(0).get("fields");
+        return fields.get(index).get("id").asLong();
     }
 
     private String getForm(String token, long formId) throws Exception {

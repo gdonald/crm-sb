@@ -31,7 +31,7 @@ class FormApiTests extends IntegrationTestBase {
             .andExpect(jsonPath("$.id").isNumber())
             .andExpect(jsonPath("$.name").value("Contact Us"))
             .andExpect(jsonPath("$.active").value(false))
-            .andExpect(jsonPath("$.fields", hasSize(0)))
+            .andExpect(jsonPath("$.groups", hasSize(0)))
             .andExpect(jsonPath("$.recordCount").value(0))
             .andReturn();
 

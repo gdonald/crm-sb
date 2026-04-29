@@ -1,7 +1,7 @@
 import { Alert, Badge, Button, Card, Container, Spinner, Table } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { deleteForm, getForm, updateForm } from './api';
+import { deleteForm, flattenFields, getForm, updateForm } from './api';
 
 export default function FormDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -34,6 +34,7 @@ export default function FormDetailPage() {
   if (form.isLoading || !form.data) return <Container className="mt-4"><Spinner animation="border" /></Container>;
 
   const f = form.data;
+  const allFields = flattenFields(f);
 
   return (
     <Container className="mt-4">
@@ -87,13 +88,15 @@ export default function FormDetailPage() {
       </Card>
 
       <h2 className="h5 mb-2"><i className="bi bi-list-ul me-2"></i>Fields</h2>
-      {f.fields.length === 0 ? (
+      {allFields.length === 0 ? (
         <p className="text-muted">No fields on this form.</p>
       ) : (
         <Table hover responsive>
           <thead>
             <tr>
               <th>#</th>
+              <th>Group</th>
+              <th>Row</th>
               <th>Type</th>
               <th>Name</th>
               <th>Label</th>
@@ -103,15 +106,17 @@ export default function FormDetailPage() {
             </tr>
           </thead>
           <tbody>
-            {f.fields.map((fld) => (
-              <tr key={fld.id}>
-                <td>{fld.position + 1}</td>
-                <td>{fld.fieldTypeName}</td>
-                <td>{fld.name}</td>
-                <td>{fld.label}</td>
-                <td>{fld.options.length > 0 ? fld.options.map((o) => o.name).join(', ') : '—'}</td>
-                <td>{fld.placeholder || '—'}</td>
-                <td style={{ whiteSpace: 'pre-wrap' }}>{fld.help || '—'}</td>
+            {f.groups.flatMap((g) => g.rows.flatMap((r) => r.fields.map((fld) => ({ g, r, fld })))).map((entry, idx) => (
+              <tr key={entry.fld.id}>
+                <td>{idx + 1}</td>
+                <td>{entry.g.title || `Group ${entry.g.position + 1}`}</td>
+                <td>{entry.r.position + 1}</td>
+                <td>{entry.fld.fieldTypeName}</td>
+                <td>{entry.fld.name}</td>
+                <td>{entry.fld.label}</td>
+                <td>{entry.fld.options.length > 0 ? entry.fld.options.map((o) => o.name).join(', ') : '—'}</td>
+                <td>{entry.fld.placeholder || '—'}</td>
+                <td style={{ whiteSpace: 'pre-wrap' }}>{entry.fld.help || '—'}</td>
               </tr>
             ))}
           </tbody>

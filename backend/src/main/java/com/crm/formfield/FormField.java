@@ -25,8 +25,8 @@ public class FormField {
     @Column(name = "tenant_id", nullable = false)
     private Long tenantId;
 
-    @Column(name = "form_id", nullable = false)
-    private Long formId;
+    @Column(name = "form_group_row_id", nullable = false)
+    private Long formGroupRowId;
 
     @Column(name = "field_id", nullable = false)
     private Long fieldId;
@@ -44,20 +44,21 @@ public class FormField {
 
     protected FormField() {}
 
-    public FormField(Long tenantId, Long formId, Long fieldId, int position) {
+    public FormField(Long tenantId, Long formGroupRowId, Long fieldId, int position) {
         this.tenantId = tenantId;
-        this.formId = formId;
+        this.formGroupRowId = formGroupRowId;
         this.fieldId = fieldId;
         this.position = position;
     }
 
     public Long getId() { return id; }
     public Long getTenantId() { return tenantId; }
-    public Long getFormId() { return formId; }
+    public Long getFormGroupRowId() { return formGroupRowId; }
     public Long getFieldId() { return fieldId; }
     public int getPosition() { return position; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
 
+    public void setFormGroupRowId(Long formGroupRowId) { this.formGroupRowId = formGroupRowId; }
     public void setPosition(int position) { this.position = position; }
 }

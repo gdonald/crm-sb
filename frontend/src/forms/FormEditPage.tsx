@@ -3,11 +3,15 @@ import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from 'react-b
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  addField, addFieldOption, deleteField, deleteFieldOption,
-  getForm, listFieldTypes, reorderFields, reorderFieldOptions,
-  updateField, updateFieldOption, updateForm,
+  addField, addFieldOption, addGroup, addRow,
+  deleteField, deleteFieldOption, deleteGroup, deleteRow,
+  flattenFields, getForm, listFieldTypes,
+  reorderFieldOptions, reorderFields, reorderGroups, reorderRows,
+  updateField, updateFieldOption, updateForm, updateGroup,
 } from './api';
-import type { CrmForm, FieldType, FormField, FormFieldOption } from './api';
+import type {
+  CrmForm, FieldType, FormField, FormFieldOption, FormGroup, FormGroupRow,
+} from './api';
 
 const OPTION_TYPE_NAMES = new Set(['select', 'radio', 'checkboxes']);
 
@@ -59,6 +63,11 @@ function Editor({ form, fieldTypes, qc }: EditorProps) {
     qc.invalidateQueries({ queryKey: ['form', form.id] });
   }
 
+  const addGroupMutation = useMutation({
+    mutationFn: () => addGroup(form.id),
+    onSuccess: refresh,
+  });
+
   return (
     <Container fluid className="mt-4">
       <Row>
@@ -73,20 +82,31 @@ function Editor({ form, fieldTypes, qc }: EditorProps) {
               </div>
               <FormNameEditor form={form} onSaved={refresh} />
               <hr />
-              <h5 className="mb-2"><i className="bi bi-list-ul me-2"></i>Fields</h5>
-              {form.fields.length === 0 && <p className="text-muted">No fields yet. Add one below.</p>}
-              {form.fields.map((field, i) => (
-                <FieldEditor
-                  key={field.id}
+              <h5 className="mb-2"><i className="bi bi-collection me-2"></i>Groups</h5>
+              {form.groups.length === 0 && <p className="text-muted">No groups yet. Add one below.</p>}
+              {form.groups.map((group, i) => (
+                <GroupEditor
+                  key={group.id}
                   form={form}
-                  field={field}
+                  group={group}
                   fieldTypes={fieldTypes}
                   isFirst={i === 0}
-                  isLast={i === form.fields.length - 1}
+                  isLast={i === form.groups.length - 1}
                   onChanged={refresh}
                 />
               ))}
-              <AddField form={form} fieldTypes={fieldTypes} onAdded={refresh} />
+              {addGroupMutation.isError && (
+                <Alert variant="danger">{(addGroupMutation.error as Error).message}</Alert>
+              )}
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => addGroupMutation.mutate()}
+                disabled={addGroupMutation.isPending}
+                aria-label="Add group"
+              >
+                <i className="bi bi-plus-lg me-1"></i>Add group
+              </Button>
             </Card.Body>
           </Card>
         </Col>
@@ -133,8 +153,188 @@ function FormNameEditor({ form, onSaved }: { form: CrmForm; onSaved: () => void 
   );
 }
 
+interface GroupEditorProps {
+  form: CrmForm;
+  group: FormGroup;
+  fieldTypes: FieldType[];
+  isFirst: boolean;
+  isLast: boolean;
+  onChanged: () => void;
+}
+
+function GroupEditor({ form, group, fieldTypes, isFirst, isLast, onChanged }: GroupEditorProps) {
+  const [title, setTitle] = useState(group.title);
+
+  const saveTitle = useMutation({
+    mutationFn: (next: string) => updateGroup(form.id, group.id, next),
+    onSuccess: onChanged,
+  });
+
+  const remove = useMutation({
+    mutationFn: () => deleteGroup(form.id, group.id),
+    onSuccess: onChanged,
+  });
+
+  const move = useMutation({
+    mutationFn: (direction: 'up' | 'down') => {
+      const ids = form.groups.map((g) => g.id);
+      const idx = ids.indexOf(group.id);
+      const swapWith = direction === 'up' ? idx - 1 : idx + 1;
+      [ids[idx], ids[swapWith]] = [ids[swapWith], ids[idx]];
+      return reorderGroups(form.id, ids);
+    },
+    onSuccess: onChanged,
+  });
+
+  const addRowMutation = useMutation({
+    mutationFn: () => addRow(form.id, group.id),
+    onSuccess: onChanged,
+  });
+
+  function blurTitle() {
+    if (title === group.title) return;
+    saveTitle.mutate(title);
+  }
+
+  return (
+    <Card className="mb-3 border-primary-subtle">
+      <Card.Body>
+        <div className="d-flex justify-content-between align-items-center mb-2">
+          <strong>Group {group.position + 1}</strong>
+          <div className="d-flex gap-1">
+            <Button size="sm" variant="secondary" disabled={isFirst || move.isPending} onClick={() => move.mutate('up')} aria-label={`Move group ${group.position + 1} up`}>
+              <i className="bi bi-arrow-up"></i>
+            </Button>
+            <Button size="sm" variant="secondary" disabled={isLast || move.isPending} onClick={() => move.mutate('down')} aria-label={`Move group ${group.position + 1} down`}>
+              <i className="bi bi-arrow-down"></i>
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (confirm(`Delete group ${group.position + 1}?`)) remove.mutate();
+              }}
+              aria-label={`Delete group ${group.position + 1}`}
+            >
+              <i className="bi bi-trash"></i>
+            </Button>
+          </div>
+        </div>
+        {saveTitle.isError && <Alert variant="danger">{(saveTitle.error as Error).message}</Alert>}
+        {remove.isError && <Alert variant="danger">{(remove.error as Error).message}</Alert>}
+        <Form.Group className="mb-3" controlId={`group-${group.id}-title`}>
+          <Form.Label>Title (optional)</Form.Label>
+          <Form.Control
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={blurTitle}
+            maxLength={255}
+          />
+        </Form.Group>
+        {group.rows.length === 0 && <p className="text-muted small">No rows yet.</p>}
+        {group.rows.map((row, i) => (
+          <RowEditor
+            key={row.id}
+            form={form}
+            group={group}
+            row={row}
+            fieldTypes={fieldTypes}
+            isFirst={i === 0}
+            isLast={i === group.rows.length - 1}
+            onChanged={onChanged}
+          />
+        ))}
+        {addRowMutation.isError && (
+          <Alert variant="danger">{(addRowMutation.error as Error).message}</Alert>
+        )}
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => addRowMutation.mutate()}
+          disabled={addRowMutation.isPending}
+          aria-label={`Add row to group ${group.position + 1}`}
+        >
+          <i className="bi bi-plus-lg me-1"></i>Add row
+        </Button>
+      </Card.Body>
+    </Card>
+  );
+}
+
+interface RowEditorProps {
+  form: CrmForm;
+  group: FormGroup;
+  row: FormGroupRow;
+  fieldTypes: FieldType[];
+  isFirst: boolean;
+  isLast: boolean;
+  onChanged: () => void;
+}
+
+function RowEditor({ form, group, row, fieldTypes, isFirst, isLast, onChanged }: RowEditorProps) {
+  const remove = useMutation({
+    mutationFn: () => deleteRow(form.id, group.id, row.id),
+    onSuccess: onChanged,
+  });
+
+  const move = useMutation({
+    mutationFn: (direction: 'up' | 'down') => {
+      const ids = group.rows.map((r) => r.id);
+      const idx = ids.indexOf(row.id);
+      const swapWith = direction === 'up' ? idx - 1 : idx + 1;
+      [ids[idx], ids[swapWith]] = [ids[swapWith], ids[idx]];
+      return reorderRows(form.id, group.id, ids);
+    },
+    onSuccess: onChanged,
+  });
+
+  return (
+    <div className="border rounded p-2 mb-2 bg-light-subtle">
+      <div className="d-flex justify-content-between align-items-center mb-2">
+        <span className="text-muted small">Row {row.position + 1}</span>
+        <div className="d-flex gap-1">
+          <Button size="sm" variant="secondary" disabled={isFirst || move.isPending} onClick={() => move.mutate('up')} aria-label={`Move row ${row.position + 1} of group ${group.position + 1} up`}>
+            <i className="bi bi-arrow-up"></i>
+          </Button>
+          <Button size="sm" variant="secondary" disabled={isLast || move.isPending} onClick={() => move.mutate('down')} aria-label={`Move row ${row.position + 1} of group ${group.position + 1} down`}>
+            <i className="bi bi-arrow-down"></i>
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (confirm(`Delete row ${row.position + 1}?`)) remove.mutate();
+            }}
+            aria-label={`Delete row ${row.position + 1} of group ${group.position + 1}`}
+          >
+            <i className="bi bi-trash"></i>
+          </Button>
+        </div>
+      </div>
+      {remove.isError && <Alert variant="danger">{(remove.error as Error).message}</Alert>}
+      {row.fields.length === 0 && <p className="text-muted small mb-2">No fields yet.</p>}
+      {row.fields.map((field, i) => (
+        <FieldEditor
+          key={field.id}
+          form={form}
+          row={row}
+          field={field}
+          fieldTypes={fieldTypes}
+          isFirst={i === 0}
+          isLast={i === row.fields.length - 1}
+          onChanged={onChanged}
+        />
+      ))}
+      <AddField form={form} row={row} fieldTypes={fieldTypes} onAdded={onChanged} />
+    </div>
+  );
+}
+
 interface FieldEditorProps {
   form: CrmForm;
+  row: FormGroupRow;
   field: FormField;
   fieldTypes: FieldType[];
   isFirst: boolean;
@@ -142,7 +342,7 @@ interface FieldEditorProps {
   onChanged: () => void;
 }
 
-function FieldEditor({ form, field, fieldTypes, isFirst, isLast, onChanged }: FieldEditorProps) {
+function FieldEditor({ form, row, field, fieldTypes, isFirst, isLast, onChanged }: FieldEditorProps) {
   const [name, setName] = useState(field.name);
   const [label, setLabel] = useState(field.label);
   const [placeholder, setPlaceholder] = useState(field.placeholder);
@@ -159,12 +359,12 @@ function FieldEditor({ form, field, fieldTypes, isFirst, isLast, onChanged }: Fi
   });
 
   const move = useMutation({
-    mutationFn: (direction: 'up' | 'down') => {
-      const ids = form.fields.map((f) => f.id);
+    mutationFn: (direction: 'left' | 'right') => {
+      const ids = row.fields.map((f) => f.id);
       const idx = ids.indexOf(field.id);
-      const swapWith = direction === 'up' ? idx - 1 : idx + 1;
+      const swapWith = direction === 'left' ? idx - 1 : idx + 1;
       [ids[idx], ids[swapWith]] = [ids[swapWith], ids[idx]];
-      return reorderFields(form.id, ids);
+      return reorderFields(form.id, row.id, ids);
     },
     onSuccess: onChanged,
   });
@@ -192,11 +392,11 @@ function FieldEditor({ form, field, fieldTypes, isFirst, isLast, onChanged }: Fi
         <div className="d-flex justify-content-between align-items-center mb-2">
           <strong>Field {field.position + 1}</strong>
           <div className="d-flex gap-1">
-            <Button size="sm" variant="secondary" disabled={isFirst || move.isPending} onClick={() => move.mutate('up')} aria-label={`Move ${field.label} up`}>
-              <i className="bi bi-arrow-up"></i>
+            <Button size="sm" variant="secondary" disabled={isFirst || move.isPending} onClick={() => move.mutate('left')} aria-label={`Move ${field.label} left`}>
+              <i className="bi bi-arrow-left"></i>
             </Button>
-            <Button size="sm" variant="secondary" disabled={isLast || move.isPending} onClick={() => move.mutate('down')} aria-label={`Move ${field.label} down`}>
-              <i className="bi bi-arrow-down"></i>
+            <Button size="sm" variant="secondary" disabled={isLast || move.isPending} onClick={() => move.mutate('right')} aria-label={`Move ${field.label} right`}>
+              <i className="bi bi-arrow-right"></i>
             </Button>
             <Button
               size="sm"
@@ -382,25 +582,26 @@ function OptionRow({ form, field, option, isFirst, isLast, onChanged }: OptionRo
   );
 }
 
-function AddField({ form, fieldTypes, onAdded }: { form: CrmForm; fieldTypes: FieldType[]; onAdded: () => void }) {
+function AddField({ form, row, fieldTypes, onAdded }: { form: CrmForm; row: FormGroupRow; fieldTypes: FieldType[]; onAdded: () => void }) {
   const [typeId, setTypeId] = useState(fieldTypes[0]?.id ?? 0);
   const [name, setName] = useState('');
   const [label, setLabel] = useState('');
 
   const add = useMutation({
-    mutationFn: () => addField(form.id, { fieldTypeId: typeId, name: name.trim(), label: label.trim() }),
+    mutationFn: () => addField(form.id, row.id, { fieldTypeId: typeId, name: name.trim(), label: label.trim() }),
     onSuccess: () => { setName(''); setLabel(''); onAdded(); },
   });
 
   const canSubmit = name.trim().length > 0 && label.trim().length > 0 && typeId > 0;
+  const idSuffix = row.id;
 
   return (
-    <Card className="mt-3 bg-light">
-      <Card.Body>
-        <h6><i className="bi bi-plus-square me-2"></i>Add field</h6>
+    <Card className="mt-2 bg-light">
+      <Card.Body className="py-2">
+        <h6 className="mb-2"><i className="bi bi-plus-square me-2"></i>Add field</h6>
         <Row>
           <Col md={4}>
-            <Form.Group className="mb-2" controlId="add-field-type">
+            <Form.Group className="mb-2" controlId={`add-field-type-${idSuffix}`}>
               <Form.Label>Type</Form.Label>
               <Form.Select value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>
                 {fieldTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -408,13 +609,13 @@ function AddField({ form, fieldTypes, onAdded }: { form: CrmForm; fieldTypes: Fi
             </Form.Group>
           </Col>
           <Col md={4}>
-            <Form.Group className="mb-2" controlId="add-field-name">
+            <Form.Group className="mb-2" controlId={`add-field-name-${idSuffix}`}>
               <Form.Label>Name</Form.Label>
               <Form.Control value={name} maxLength={255} onChange={(e) => setName(e.target.value)} />
             </Form.Group>
           </Col>
           <Col md={4}>
-            <Form.Group className="mb-2" controlId="add-field-label">
+            <Form.Group className="mb-2" controlId={`add-field-label-${idSuffix}`}>
               <Form.Label>Label</Form.Label>
               <Form.Control value={label} maxLength={255} onChange={(e) => setLabel(e.target.value)} />
             </Form.Group>
@@ -426,7 +627,7 @@ function AddField({ form, fieldTypes, onAdded }: { form: CrmForm; fieldTypes: Fi
           variant="primary"
           disabled={!canSubmit || add.isPending}
           onClick={() => add.mutate()}
-          aria-label="Add field"
+          aria-label={`Add field to row ${row.position + 1}`}
         >
           <i className="bi bi-plus-lg"></i>
         </Button>
@@ -436,71 +637,108 @@ function AddField({ form, fieldTypes, onAdded }: { form: CrmForm; fieldTypes: Fi
 }
 
 function FormPreview({ form }: { form: CrmForm }) {
-  if (form.fields.length === 0) {
+  if (flattenFields(form).length === 0) {
     return <p className="text-muted">Add a field to see the preview.</p>;
   }
   return (
     <Form>
       <h5 className="mb-3">{form.name || <em className="text-muted">Untitled</em>}</h5>
-      {form.fields.map((field) => (
-        <Form.Group key={field.id} className="mb-3" controlId={`preview-field-${field.id}`}>
-          {field.fieldTypeName === 'checkbox' ? (
-            <Form.Check type="checkbox" label={field.label} disabled />
-          ) : field.fieldTypeName === 'checkboxes' ? (
-            <>
-              <Form.Label>{field.label}</Form.Label>
-              {field.options.length === 0 && <p className="text-muted small">No options.</p>}
-              {field.options.map((o) => (
-                <Form.Check
-                  key={o.id}
-                  type="checkbox"
-                  label={o.name}
-                  disabled
-                  id={`preview-field-${field.id}-option-${o.id}`}
-                />
-              ))}
-            </>
-          ) : field.fieldTypeName === 'radio' ? (
-            <>
-              <Form.Label>{field.label}</Form.Label>
-              {field.options.length === 0 && <p className="text-muted small">No options.</p>}
-              {field.options.map((o) => (
-                <Form.Check
-                  key={o.id}
-                  type="radio"
-                  name={`preview-field-${field.id}`}
-                  label={o.name}
-                  disabled
-                  id={`preview-field-${field.id}-option-${o.id}`}
-                />
-              ))}
-            </>
-          ) : field.fieldTypeName === 'select' ? (
-            <>
-              <Form.Label>{field.label}</Form.Label>
-              <Form.Select disabled>
-                <option>{field.placeholder || 'Select…'}</option>
-                {field.options.map((o) => <option key={o.id}>{o.name}</option>)}
-              </Form.Select>
-            </>
-          ) : field.fieldTypeName === 'textarea' ? (
-            <>
-              <Form.Label>{field.label}</Form.Label>
-              <Form.Control as="textarea" rows={3} placeholder={field.placeholder || undefined} disabled />
-            </>
-          ) : (
-            <>
-              <Form.Label>{field.label}</Form.Label>
-              <Form.Control
-                type={PREVIEW_INPUT_TYPE[field.fieldTypeName] ?? 'text'}
-                placeholder={field.placeholder || undefined}
-                disabled
-              />
-            </>
-          )}
-          {field.help && <Form.Text className="text-muted">{field.help}</Form.Text>}
-        </Form.Group>
+      {form.groups.map((group) => (
+        <div key={group.id} className="mb-4">
+          {group.title && <h6 className="text-muted">{group.title}</h6>}
+          {group.title && <hr className="mt-1" />}
+          {group.rows.map((row) => (
+            <PreviewRow key={row.id} row={row} />
+          ))}
+        </div>
       ))}
     </Form>
+  );
+}
+
+function PreviewRow({ row }: { row: FormGroupRow }) {
+  if (row.fields.length === 0) return null;
+  const colMd = Math.max(1, Math.floor(12 / row.fields.length));
+  return (
+    <Row>
+      {row.fields.map((field) => (
+        <Col md={colMd} key={field.id}>
+          <Form.Group className="mb-3" controlId={`preview-field-${field.id}`}>
+            {renderPreviewField(field)}
+            {field.help && <Form.Text className="text-muted">{field.help}</Form.Text>}
+          </Form.Group>
+        </Col>
+      ))}
+    </Row>
+  );
+}
+
+function renderPreviewField(field: FormField) {
+  if (field.fieldTypeName === 'checkbox') {
+    return <Form.Check type="checkbox" label={field.label} disabled />;
+  }
+  if (field.fieldTypeName === 'checkboxes') {
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        {field.options.length === 0 && <p className="text-muted small">No options.</p>}
+        {field.options.map((o) => (
+          <Form.Check
+            key={o.id}
+            type="checkbox"
+            label={o.name}
+            disabled
+            id={`preview-field-${field.id}-option-${o.id}`}
+          />
+        ))}
+      </>
+    );
+  }
+  if (field.fieldTypeName === 'radio') {
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        {field.options.length === 0 && <p className="text-muted small">No options.</p>}
+        {field.options.map((o) => (
+          <Form.Check
+            key={o.id}
+            type="radio"
+            name={`preview-field-${field.id}`}
+            label={o.name}
+            disabled
+            id={`preview-field-${field.id}-option-${o.id}`}
+          />
+        ))}
+      </>
+    );
+  }
+  if (field.fieldTypeName === 'select') {
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        <Form.Select disabled>
+          <option>{field.placeholder || 'Select…'}</option>
+          {field.options.map((o) => <option key={o.id}>{o.name}</option>)}
+        </Form.Select>
+      </>
+    );
+  }
+  if (field.fieldTypeName === 'textarea') {
+    return (
+      <>
+        <Form.Label>{field.label}</Form.Label>
+        <Form.Control as="textarea" rows={3} placeholder={field.placeholder || undefined} disabled />
+      </>
+    );
+  }
+  return (
+    <>
+      <Form.Label>{field.label}</Form.Label>
+      <Form.Control
+        type={PREVIEW_INPUT_TYPE[field.fieldTypeName] ?? 'text'}
+        placeholder={field.placeholder || undefined}
+        disabled
+      />
+    </>
   );
 }

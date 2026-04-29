@@ -1,14 +1,14 @@
-package com.crm.formfieldlargerecord;
+package com.crm.formfieldrecordlarge;
 
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class FormFieldLargeRecordTests {
+class FormFieldRecordLargeTests {
 
     @Test
     void exposesFieldsViaGetters() {
-        FormFieldLargeRecord r = new FormFieldLargeRecord(11L, 22L, 33L, 44L);
+        FormFieldRecordLarge r = new FormFieldRecordLarge(11L, 22L, 33L, 44L);
         r.setValue("hello");
 
         assertThat(r.getId()).isNull();

@@ -12,8 +12,12 @@ import com.crm.formfieldoption.FormFieldOption;
 import com.crm.formfieldoption.FormFieldOptionRepository;
 import com.crm.formfieldrecord.FormFieldRecord;
 import com.crm.formfieldrecord.FormFieldRecordRepository;
-import com.crm.formfieldlargerecord.FormFieldLargeRecord;
-import com.crm.formfieldlargerecord.FormFieldLargeRecordRepository;
+import com.crm.formfieldrecordlarge.FormFieldRecordLarge;
+import com.crm.formfieldrecordlarge.FormFieldRecordLargeRepository;
+import com.crm.formgroup.FormGroup;
+import com.crm.formgroup.FormGroupRepository;
+import com.crm.formgrouprow.FormGroupRow;
+import com.crm.formgrouprow.FormGroupRowRepository;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -44,35 +48,41 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 public class FormRecordService {
 
     private final FormRepository forms;
+    private final FormGroupRepository formGroups;
+    private final FormGroupRowRepository formGroupRows;
     private final FormFieldRepository formFields;
     private final FieldRepository fields;
     private final FieldTypeRepository fieldTypes;
     private final FormRecordRepository formRecords;
     private final FormFieldRecordRepository formFieldRecords;
-    private final FormFieldLargeRecordRepository formFieldLargeRecords;
+    private final FormFieldRecordLargeRepository formFieldRecordsLarge;
     private final FormFieldOptionRepository formFieldOptions;
     private final ObjectMapper objectMapper;
     private final CurrentUser currentUser;
 
     FormRecordService(
         FormRepository forms,
+        FormGroupRepository formGroups,
+        FormGroupRowRepository formGroupRows,
         FormFieldRepository formFields,
         FieldRepository fields,
         FieldTypeRepository fieldTypes,
         FormRecordRepository formRecords,
         FormFieldRecordRepository formFieldRecords,
-        FormFieldLargeRecordRepository formFieldLargeRecords,
+        FormFieldRecordLargeRepository formFieldRecordsLarge,
         FormFieldOptionRepository formFieldOptions,
         ObjectMapper objectMapper,
         CurrentUser currentUser
     ) {
         this.forms = forms;
+        this.formGroups = formGroups;
+        this.formGroupRows = formGroupRows;
         this.formFields = formFields;
         this.fields = fields;
         this.fieldTypes = fieldTypes;
         this.formRecords = formRecords;
         this.formFieldRecords = formFieldRecords;
-        this.formFieldLargeRecords = formFieldLargeRecords;
+        this.formFieldRecordsLarge = formFieldRecordsLarge;
         this.formFieldOptions = formFieldOptions;
         this.objectMapper = objectMapper;
         this.currentUser = currentUser;
@@ -87,7 +97,7 @@ public class FormRecordService {
             throw new ResponseStatusException(NOT_FOUND, "form not found");
         }
 
-        List<FormField> formFieldList = formFields.findAllByFormIdOrderByPositionAsc(formId);
+        List<FormField> formFieldList = loadFormFields(formId);
         Map<Long, FormField> formFieldsById = formFieldList.stream()
             .collect(Collectors.toMap(FormField::getId, ff -> ff));
 
@@ -123,15 +133,15 @@ public class FormRecordService {
         FormRecord record = formRecords.save(new FormRecord(tenantId, formId, userId));
 
         List<FormFieldRecord> savedValues = new ArrayList<>();
-        List<FormFieldLargeRecord> savedLargeValues = new ArrayList<>();
+        List<FormFieldRecordLarge> savedLargeValues = new ArrayList<>();
         for (FormRecordCreateRequest.ValueRequest v : req.values()) {
             FormField ff = formFieldsById.get(v.formFieldId());
             String typeName = typesById.get(fieldsById.get(ff.getFieldId()).getFieldTypeId()).getName();
             if (isLargeType(typeName)) {
-                FormFieldLargeRecord lr = new FormFieldLargeRecord(
+                FormFieldRecordLarge lr = new FormFieldRecordLarge(
                     tenantId, record.getId(), v.formFieldId(), userId);
                 lr.setValue(v.value());
-                savedLargeValues.add(formFieldLargeRecords.save(lr));
+                savedLargeValues.add(formFieldRecordsLarge.save(lr));
             } else {
                 FormFieldRecord ffr = new FormFieldRecord(
                     tenantId, record.getId(), v.formFieldId(), userId);
@@ -162,11 +172,45 @@ public class FormRecordService {
         Long tenantId = currentUser.tenantId();
         FormRecord record = formRecords.findByIdAndFormIdAndTenantId(recordId, formId, tenantId)
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "form record not found"));
-        List<FormField> formFieldList = formFields.findAllByFormIdOrderByPositionAsc(formId);
+        List<FormField> formFieldList = loadFormFields(formId);
         List<FormFieldRecord> values = formFieldRecords.findAllByFormRecordId(record.getId());
-        List<FormFieldLargeRecord> largeValues =
-            formFieldLargeRecords.findAllByFormRecordId(record.getId());
+        List<FormFieldRecordLarge> largeValues =
+            formFieldRecordsLarge.findAllByFormRecordId(record.getId());
         return toResponse(record, values, largeValues, formFieldList);
+    }
+
+    private List<FormField> loadFormFields(Long formId) {
+        List<FormGroup> groups = formGroups.findAllByFormIdOrderByPositionAsc(formId);
+        if (groups.isEmpty()) return List.of();
+        List<Long> groupIds = groups.stream().map(FormGroup::getId).toList();
+        List<FormGroupRow> rows =
+            formGroupRows.findAllByFormGroupIdInOrderByFormGroupIdAscPositionAsc(groupIds);
+        if (rows.isEmpty()) return List.of();
+
+        Map<Long, Integer> groupOrder = new HashMap<>();
+        for (int i = 0; i < groups.size(); i++) groupOrder.put(groups.get(i).getId(), i);
+
+        List<FormGroupRow> sortedRows = new ArrayList<>(rows);
+        sortedRows.sort((a, b) -> {
+            int ag = groupOrder.getOrDefault(a.getFormGroupId(), Integer.MAX_VALUE);
+            int bg = groupOrder.getOrDefault(b.getFormGroupId(), Integer.MAX_VALUE);
+            if (ag != bg) return Integer.compare(ag, bg);
+            return Integer.compare(a.getPosition(), b.getPosition());
+        });
+
+        List<Long> rowIds = sortedRows.stream().map(FormGroupRow::getId).toList();
+        Map<Long, Integer> rowOrder = new HashMap<>();
+        for (int i = 0; i < sortedRows.size(); i++) rowOrder.put(sortedRows.get(i).getId(), i);
+
+        List<FormField> attachments =
+            formFields.findAllByFormGroupRowIdInOrderByFormGroupRowIdAscPositionAsc(rowIds);
+        attachments.sort((a, b) -> {
+            int ar = rowOrder.getOrDefault(a.getFormGroupRowId(), Integer.MAX_VALUE);
+            int br = rowOrder.getOrDefault(b.getFormGroupRowId(), Integer.MAX_VALUE);
+            if (ar != br) return Integer.compare(ar, br);
+            return Integer.compare(a.getPosition(), b.getPosition());
+        });
+        return attachments;
     }
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
@@ -242,11 +286,16 @@ public class FormRecordService {
     private FormRecordResponse toResponse(
         FormRecord record,
         List<FormFieldRecord> values,
-        List<FormFieldLargeRecord> largeValues,
+        List<FormFieldRecordLarge> largeValues,
         List<FormField> formFieldList
     ) {
         Map<Long, FormField> formFieldsById = new HashMap<>();
-        formFieldList.forEach(ff -> formFieldsById.put(ff.getId(), ff));
+        Map<Long, Integer> globalIndexByFormFieldId = new HashMap<>();
+        for (int i = 0; i < formFieldList.size(); i++) {
+            FormField ff = formFieldList.get(i);
+            formFieldsById.put(ff.getId(), ff);
+            globalIndexByFormFieldId.put(ff.getId(), i);
+        }
 
         List<Long> fieldIds = formFieldList.stream().map(FormField::getFieldId).toList();
         Map<Long, Field> fieldsById = new HashMap<>();
@@ -261,17 +310,17 @@ public class FormRecordService {
             valueResponses.add(new FormRecordResponse.ValueResponse(
                 v.getId(), v.getFormFieldId(),
                 f.getName(), f.getLabel(),
-                ff.getPosition(),
+                globalIndexByFormFieldId.getOrDefault(ff.getId(), 0),
                 v.getValue()
             ));
         }
-        for (FormFieldLargeRecord v : largeValues) {
+        for (FormFieldRecordLarge v : largeValues) {
             FormField ff = formFieldsById.get(v.getFormFieldId());
             Field f = fieldsById.get(ff.getFieldId());
             valueResponses.add(new FormRecordResponse.ValueResponse(
                 v.getId(), v.getFormFieldId(),
                 f.getName(), f.getLabel(),
-                ff.getPosition(),
+                globalIndexByFormFieldId.getOrDefault(ff.getId(), 0),
                 v.getValue()
             ));
         }

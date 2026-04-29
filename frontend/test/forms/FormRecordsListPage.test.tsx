@@ -8,7 +8,7 @@ const fetchMock = vi.fn();
 
 const formResponse = () => jsonResponse(200, {
   id: 1, name: 'Contact Us', active: true, recordCount: 2,
-  fields: [],
+  groups: [],
   createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
 });
 

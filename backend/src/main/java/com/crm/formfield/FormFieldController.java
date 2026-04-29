@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/forms/{formId}/fields")
+@RequestMapping("/api/v1/forms/{formId}")
 class FormFieldController {
 
     private final FormService service;
@@ -28,15 +28,25 @@ class FormFieldController {
         this.service = service;
     }
 
-    @PostMapping
+    @PostMapping("/rows/{rowId}/fields")
     ResponseEntity<FormResponse.FieldResponse> create(
         @PathVariable Long formId,
+        @PathVariable Long rowId,
         @Valid @RequestBody FormFieldCreateRequest req
     ) {
-        return ResponseEntity.status(201).body(service.addField(formId, req));
+        return ResponseEntity.status(201).body(service.addField(formId, rowId, req));
     }
 
-    @PatchMapping("/{fieldId}")
+    @PutMapping("/rows/{rowId}/fields/order")
+    FormResponse.RowResponse reorder(
+        @PathVariable Long formId,
+        @PathVariable Long rowId,
+        @Valid @RequestBody FormFieldReorderRequest req
+    ) {
+        return service.reorderFields(formId, rowId, req);
+    }
+
+    @PatchMapping("/fields/{fieldId}")
     FormResponse.FieldResponse update(
         @PathVariable Long formId,
         @PathVariable Long fieldId,
@@ -45,21 +55,13 @@ class FormFieldController {
         return service.updateField(formId, fieldId, req);
     }
 
-    @DeleteMapping("/{fieldId}")
+    @DeleteMapping("/fields/{fieldId}")
     ResponseEntity<Void> delete(@PathVariable Long formId, @PathVariable Long fieldId) {
         service.deleteField(formId, fieldId);
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/order")
-    FormResponse reorder(
-        @PathVariable Long formId,
-        @Valid @RequestBody FormFieldReorderRequest req
-    ) {
-        return service.reorderFields(formId, req);
-    }
-
-    @PostMapping("/{fieldId}/options")
+    @PostMapping("/fields/{fieldId}/options")
     ResponseEntity<FormResponse.OptionResponse> addOption(
         @PathVariable Long formId,
         @PathVariable Long fieldId,
@@ -68,7 +70,7 @@ class FormFieldController {
         return ResponseEntity.status(201).body(service.addOption(formId, fieldId, req));
     }
 
-    @PatchMapping("/{fieldId}/options/{optionId}")
+    @PatchMapping("/fields/{fieldId}/options/{optionId}")
     FormResponse.OptionResponse updateOption(
         @PathVariable Long formId,
         @PathVariable Long fieldId,
@@ -78,7 +80,7 @@ class FormFieldController {
         return service.updateOption(formId, fieldId, optionId, req);
     }
 
-    @DeleteMapping("/{fieldId}/options/{optionId}")
+    @DeleteMapping("/fields/{fieldId}/options/{optionId}")
     ResponseEntity<Void> deleteOption(
         @PathVariable Long formId,
         @PathVariable Long fieldId,
@@ -88,7 +90,7 @@ class FormFieldController {
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/{fieldId}/options/order")
+    @PutMapping("/fields/{fieldId}/options/order")
     List<FormResponse.OptionResponse> reorderOptions(
         @PathVariable Long formId,
         @PathVariable Long fieldId,

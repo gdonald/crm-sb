@@ -12,12 +12,16 @@ import com.crm.form.Form;
 import com.crm.form.FormRepository;
 import com.crm.formfield.FormField;
 import com.crm.formfield.FormFieldRepository;
-import com.crm.formfieldlargerecord.FormFieldLargeRecord;
-import com.crm.formfieldlargerecord.FormFieldLargeRecordRepository;
+import com.crm.formfieldrecordlarge.FormFieldRecordLarge;
+import com.crm.formfieldrecordlarge.FormFieldRecordLargeRepository;
 import com.crm.formfieldoption.FormFieldOption;
 import com.crm.formfieldoption.FormFieldOptionRepository;
 import com.crm.formfieldrecord.FormFieldRecord;
 import com.crm.formfieldrecord.FormFieldRecordRepository;
+import com.crm.formgroup.FormGroup;
+import com.crm.formgroup.FormGroupRepository;
+import com.crm.formgrouprow.FormGroupRow;
+import com.crm.formgrouprow.FormGroupRowRepository;
 import com.crm.formrecord.FormRecord;
 import com.crm.formrecord.FormRecordRepository;
 import com.crm.role.Role;
@@ -69,7 +73,7 @@ class DevDataSeeder implements CommandLineRunner {
     static final String EXTRA_USER_PASSWORD = "changeme";
     static final long FAKER_SEED = 42L;
 
-    static final String COMPLETE_FORM_NAME = "Complete Field Showcase";
+    static final String COMPLETE_FORM_NAME = "Patient Encounter";
     static final int COMPLETE_FORM_RECORD_COUNT = 2;
 
     static final List<String> FIELD_TYPE_NAMES = List.of(
@@ -97,11 +101,13 @@ class DevDataSeeder implements CommandLineRunner {
     private final UserRoleRepository userRoles;
     private final FieldRepository fields;
     private final FormRepository forms;
+    private final FormGroupRepository formGroups;
+    private final FormGroupRowRepository formGroupRows;
     private final FormFieldRepository formFields;
     private final FormFieldOptionRepository formFieldOptions;
     private final FormRecordRepository formRecords;
     private final FormFieldRecordRepository formFieldRecords;
-    private final FormFieldLargeRecordRepository formFieldLargeRecords;
+    private final FormFieldRecordLargeRepository formFieldRecordsLarge;
     private final PasswordEncoder passwordEncoder;
 
     DevDataSeeder(
@@ -114,11 +120,13 @@ class DevDataSeeder implements CommandLineRunner {
         UserRoleRepository userRoles,
         FieldRepository fields,
         FormRepository forms,
+        FormGroupRepository formGroups,
+        FormGroupRowRepository formGroupRows,
         FormFieldRepository formFields,
         FormFieldOptionRepository formFieldOptions,
         FormRecordRepository formRecords,
         FormFieldRecordRepository formFieldRecords,
-        FormFieldLargeRecordRepository formFieldLargeRecords,
+        FormFieldRecordLargeRepository formFieldRecordsLarge,
         PasswordEncoder passwordEncoder
     ) {
         this.tenants = tenants;
@@ -130,11 +138,13 @@ class DevDataSeeder implements CommandLineRunner {
         this.userRoles = userRoles;
         this.fields = fields;
         this.forms = forms;
+        this.formGroups = formGroups;
+        this.formGroupRows = formGroupRows;
         this.formFields = formFields;
         this.formFieldOptions = formFieldOptions;
         this.formRecords = formRecords;
         this.formFieldRecords = formFieldRecords;
-        this.formFieldLargeRecords = formFieldLargeRecords;
+        this.formFieldRecordsLarge = formFieldRecordsLarge;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -218,38 +228,57 @@ class DevDataSeeder implements CommandLineRunner {
             typesByName.put(name, fieldTypes.findByName(name).orElseThrow());
         }
 
-        Map<String, FormField> formFieldByType = new LinkedHashMap<>();
-        Map<String, List<FormFieldOption>> optionsByType = new HashMap<>();
-        int position = 0;
-        for (String typeName : FIELD_TYPE_NAMES) {
-            FieldType type = typesByName.get(typeName);
-            Field field = fields.save(buildField(tenantId, type, typeName));
-            FormField ff = formFields.save(new FormField(tenantId, form.getId(), field.getId(), position++));
-            formFieldByType.put(typeName, ff);
+        List<GroupSpec> spec = patientEncounterSpec();
 
-            if (Set.of("select", "radio", "checkboxes").contains(typeName)) {
-                List<FormFieldOption> opts = new ArrayList<>();
-                String[] names = {"Option A", "Option B", "Option C"};
-                for (int i = 0; i < names.length; i++) {
-                    opts.add(formFieldOptions.save(new FormFieldOption(tenantId, ff.getId(), names[i], i)));
+        Map<String, FormField> formFieldByName = new LinkedHashMap<>();
+        Map<String, String> typeByFieldName = new HashMap<>();
+        Map<String, List<FormFieldOption>> optionsByFieldName = new HashMap<>();
+
+        for (int g = 0; g < spec.size(); g++) {
+            GroupSpec gs = spec.get(g);
+            FormGroup group = formGroups.save(new FormGroup(tenantId, form.getId(), g));
+            group.setTitle(gs.title());
+            formGroups.save(group);
+
+            for (int r = 0; r < gs.rows().size(); r++) {
+                RowSpec rs = gs.rows().get(r);
+                FormGroupRow row = formGroupRows.save(new FormGroupRow(tenantId, group.getId(), r));
+                for (int f = 0; f < rs.fields().size(); f++) {
+                    FieldSpec fs = rs.fields().get(f);
+                    FieldType type = typesByName.get(fs.typeName());
+                    Field field = fields.save(buildSpecField(tenantId, type, fs));
+                    FormField ff = formFields.save(new FormField(tenantId, row.getId(), field.getId(), f));
+                    formFieldByName.put(fs.name(), ff);
+                    typeByFieldName.put(fs.name(), fs.typeName());
+
+                    if (!fs.options().isEmpty()) {
+                        List<FormFieldOption> opts = new ArrayList<>();
+                        for (int i = 0; i < fs.options().size(); i++) {
+                            opts.add(formFieldOptions.save(
+                                new FormFieldOption(tenantId, ff.getId(), fs.options().get(i), i)));
+                        }
+                        optionsByFieldName.put(fs.name(), opts);
+                    }
                 }
-                optionsByType.put(typeName, opts);
             }
         }
 
         for (int r = 0; r < COMPLETE_FORM_RECORD_COUNT; r++) {
             FormRecord record = formRecords.save(new FormRecord(tenantId, form.getId(), userId));
-            Map<String, String> values = buildSampleValues(optionsByType, r);
-            for (Map.Entry<String, FormField> entry : formFieldByType.entrySet()) {
-                String typeName = entry.getKey();
+            Map<String, String> values = buildSampleValues(optionsByFieldName, r);
+            for (Map.Entry<String, FormField> entry : formFieldByName.entrySet()) {
+                String name = entry.getKey();
                 FormField ff = entry.getValue();
-                String value = values.get(typeName);
+                String typeName = typeByFieldName.get(name);
+                String value = values.get(name);
                 if ("textarea".equals(typeName) || "checkboxes".equals(typeName)) {
-                    FormFieldLargeRecord lr = new FormFieldLargeRecord(tenantId, record.getId(), ff.getId(), userId);
+                    FormFieldRecordLarge lr = new FormFieldRecordLarge(
+                        tenantId, record.getId(), ff.getId(), userId);
                     lr.setValue(value);
-                    formFieldLargeRecords.save(lr);
+                    formFieldRecordsLarge.save(lr);
                 } else {
-                    FormFieldRecord fr = new FormFieldRecord(tenantId, record.getId(), ff.getId(), userId);
+                    FormFieldRecord fr = new FormFieldRecord(
+                        tenantId, record.getId(), ff.getId(), userId);
                     fr.setValue(value);
                     formFieldRecords.save(fr);
                 }
@@ -259,42 +288,149 @@ class DevDataSeeder implements CommandLineRunner {
         form.setActive(true);
         forms.save(form);
 
-        log.info("seeded complete form '{}' with {} fields and {} records",
-            COMPLETE_FORM_NAME, FIELD_TYPE_NAMES.size(), COMPLETE_FORM_RECORD_COUNT);
+        log.info("seeded patient encounter form '{}' with {} fields and {} records",
+            COMPLETE_FORM_NAME, formFieldByName.size(), COMPLETE_FORM_RECORD_COUNT);
     }
 
-    private static Field buildField(Long tenantId, FieldType type, String typeName) {
-        String label = Character.toUpperCase(typeName.charAt(0)) + typeName.substring(1) + " Field";
-        Field f = new Field(tenantId, type.getId(), typeName + "_field", label);
-        f.setPlaceholder("Enter " + typeName);
-        f.setHelp("Sample " + typeName + " field");
+    private static Field buildSpecField(Long tenantId, FieldType type, FieldSpec fs) {
+        Field f = new Field(tenantId, type.getId(), fs.name(), fs.label());
+        f.setPlaceholder(fs.placeholder());
+        f.setHelp(fs.help());
         return f;
     }
 
-    private static Map<String, String> buildSampleValues(Map<String, List<FormFieldOption>> optionsByType, int idx) {
+    private static List<GroupSpec> patientEncounterSpec() {
+        return List.of(
+            new GroupSpec("Patient Demographics", List.of(
+                new RowSpec(List.of(
+                    FieldSpec.of("text", "first_name", "First Name", "First Name", null),
+                    FieldSpec.of("text", "last_name", "Last Name", "Last Name", null)
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("date", "date_of_birth", "Date of Birth", "YYYY-MM-DD", null),
+                    FieldSpec.options("radio", "sex", "Sex", null, "Sex assigned at birth",
+                        List.of("Male", "Female", "Other"))
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("email", "email", "Email", "patient@example.com", null),
+                    FieldSpec.of("url", "patient_portal_url", "Patient Portal URL",
+                        "https://portal.example.com/...", null)
+                ))
+            )),
+            new GroupSpec("Visit", List.of(
+                new RowSpec(List.of(
+                    FieldSpec.of("datetime", "visit_datetime", "Visit Date & Time", null, null),
+                    FieldSpec.of("time", "appointment_time", "Appointment Time", null,
+                        "Scheduled start time")
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.options("select", "visit_type", "Visit Type", null, null,
+                        List.of("New Patient", "Follow-up", "Annual Physical", "Urgent Care"))
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("checkbox", "consent_signed", "Consent Signed", null,
+                        "Patient has signed treatment consent")
+                ))
+            )),
+            new GroupSpec("Vitals", List.of(
+                new RowSpec(List.of(
+                    FieldSpec.of("number", "temperature_f", "Temperature (°F)", "98.6", null),
+                    FieldSpec.of("number", "heart_rate_bpm", "Heart Rate (bpm)", "72", null)
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("number", "systolic_bp", "Systolic BP", "120", "mmHg"),
+                    FieldSpec.of("number", "diastolic_bp", "Diastolic BP", "80", "mmHg")
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("number", "weight_lbs", "Weight (lbs)", "150", null)
+                ))
+            )),
+            new GroupSpec("Clinical", List.of(
+                new RowSpec(List.of(
+                    FieldSpec.options("checkboxes", "known_allergies", "Known Allergies", null,
+                        "Select all that apply",
+                        List.of("Penicillin", "Sulfa", "Latex", "Peanuts"))
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("textarea", "chief_complaint", "Chief Complaint",
+                        "Reason for visit in patient's words", null)
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("textarea", "assessment_plan", "Assessment & Plan", null, null)
+                )),
+                new RowSpec(List.of(
+                    FieldSpec.of("color", "chart_tag_color", "Chart Tag Color", null,
+                        "Visual marker for chart")
+                ))
+            ))
+        );
+    }
+
+    private static Map<String, String> buildSampleValues(
+        Map<String, List<FormFieldOption>> optionsByFieldName, int idx
+    ) {
         Map<String, String> v = new HashMap<>();
-        v.put("text", idx == 0 ? "Hello world" : "Another sample");
-        v.put("textarea", idx == 0
-            ? "This is a longer textarea sample.\nIt may span multiple lines."
-            : "Second record's textarea content with more detail across lines.");
-        v.put("checkbox", idx == 0 ? "1" : "0");
-        v.put("select", String.valueOf(optionsByType.get("select").get(idx % 3).getId()));
-        v.put("radio", String.valueOf(optionsByType.get("radio").get((idx + 1) % 3).getId()));
-        List<FormFieldOption> cbs = optionsByType.get("checkboxes");
-        StringBuilder json = new StringBuilder("{");
-        for (int i = 0; i < cbs.size(); i++) {
-            if (i > 0) json.append(",");
-            json.append("\"").append(cbs.get(i).getId()).append("\":").append((idx + i) % 2 == 0 ? "1" : "0");
+
+        v.put("first_name",        idx == 0 ? "Sarah"            : "Michael");
+        v.put("last_name",         idx == 0 ? "Johnson"          : "Chen");
+        v.put("date_of_birth",     idx == 0 ? "1985-03-12"       : "1972-11-04");
+        v.put("sex", String.valueOf(optionsByFieldName.get("sex").get(idx == 0 ? 1 : 0).getId()));
+        v.put("email",             idx == 0 ? "sarah.johnson@example.test" : "michael.chen@example.test");
+        v.put("patient_portal_url", idx == 0
+            ? "https://portal.example.test/patients/1001"
+            : "https://portal.example.test/patients/1002");
+
+        v.put("visit_datetime",    idx == 0 ? "2026-04-28T09:30:00" : "2026-04-28T14:15:00");
+        v.put("appointment_time",  idx == 0 ? "09:30"               : "14:15");
+        v.put("visit_type", String.valueOf(
+            optionsByFieldName.get("visit_type").get(idx == 0 ? 1 : 0).getId()));
+        v.put("consent_signed", "1");
+
+        v.put("temperature_f",   idx == 0 ? "98.4" : "99.1");
+        v.put("heart_rate_bpm",  idx == 0 ? "72"   : "88");
+        v.put("systolic_bp",     idx == 0 ? "118"  : "134");
+        v.put("diastolic_bp",    idx == 0 ? "76"   : "85");
+        v.put("weight_lbs",      idx == 0 ? "142"  : "186");
+
+        List<FormFieldOption> allergies = optionsByFieldName.get("known_allergies");
+        StringBuilder allergyJson = new StringBuilder("{");
+        for (int i = 0; i < allergies.size(); i++) {
+            if (i > 0) allergyJson.append(",");
+            boolean checked = idx == 0 ? i == 0 : (i == 1 || i == 3);
+            allergyJson.append("\"").append(allergies.get(i).getId()).append("\":")
+                .append(checked ? "1" : "0");
         }
-        json.append("}");
-        v.put("checkboxes", json.toString());
-        v.put("date", idx == 0 ? "2026-01-15" : "2026-04-28");
-        v.put("time", idx == 0 ? "09:30" : "14:45");
-        v.put("datetime", idx == 0 ? "2026-01-15T09:30:00" : "2026-04-28T14:45:00");
-        v.put("number", idx == 0 ? "42" : "3.14");
-        v.put("color", idx == 0 ? "#ff5733" : "#3498db");
-        v.put("email", idx == 0 ? "alice@example.test" : "bob@example.test");
-        v.put("url", idx == 0 ? "https://example.com" : "https://acme.test/path");
+        allergyJson.append("}");
+        v.put("known_allergies", allergyJson.toString());
+
+        v.put("chief_complaint", idx == 0
+            ? "Persistent cough and sore throat for the past 5 days; mild fevers in the evenings."
+            : "Annual wellness visit; reports occasional knee pain after long runs.");
+        v.put("assessment_plan", idx == 0
+            ? "Likely viral URI. Symptomatic care, hydration, OTC analgesics. "
+              + "Return if fever > 102°F or symptoms persist > 10 days."
+            : "Overall well. Recommend continued exercise, ice and rest for knee discomfort. "
+              + "Routine labs ordered.");
+        v.put("chart_tag_color", idx == 0 ? "#4caf50" : "#ff9800");
+
         return v;
     }
+
+    private record FieldSpec(
+        String typeName, String name, String label,
+        String placeholder, String help, List<String> options
+    ) {
+        static FieldSpec of(String typeName, String name, String label,
+                            String placeholder, String help) {
+            return new FieldSpec(typeName, name, label, placeholder, help, List.of());
+        }
+        static FieldSpec options(String typeName, String name, String label,
+                                 String placeholder, String help, List<String> options) {
+            return new FieldSpec(typeName, name, label, placeholder, help, options);
+        }
+    }
+
+    private record RowSpec(List<FieldSpec> fields) {}
+
+    private record GroupSpec(String title, List<RowSpec> rows) {}
 }
