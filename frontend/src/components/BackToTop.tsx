@@ -20,17 +20,8 @@ export default function BackToTop() {
       type="button"
       aria-label="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      style={{
-        position: 'fixed',
-        bottom: '1.25rem',
-        right: '1.25rem',
-        padding: 0,
-        border: 'none',
-        background: 'transparent',
-        cursor: 'pointer',
-        zIndex: 1050,
-        boxShadow: 'none',
-      }}
+      className="position-fixed bottom-0 end-0 m-3 p-0 border-0 bg-transparent shadow-none"
+      style={{ zIndex: 1050 }}
     >
       <img
         src={backToTopUrl}

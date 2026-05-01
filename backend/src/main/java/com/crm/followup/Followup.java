@@ -78,6 +78,7 @@ public class Followup {
     public Long getTenantId() { return tenantId; }
     public Long getUserId() { return userId; }
     public Long getContactId() { return contactId; }
+    public Contact getContact() { return contact; }
     public Long getFollowupTypeId() { return followupTypeId; }
     public boolean isCompleted() { return completed; }
     public String getNotes() { return notes; }

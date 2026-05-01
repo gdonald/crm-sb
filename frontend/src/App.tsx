@@ -32,37 +32,40 @@ function AppNavbar() {
     <Navbar bg="dark" variant="dark" expand="lg">
       <Container>
         <Navbar.Brand as={Link} to="/">CRM</Navbar.Brand>
-        <Nav className="me-auto">
-          {isAuthenticated && (
-            <>
-              <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
-              <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
-              <Nav.Link as={Link} to="/followups">Followups</Nav.Link>
-              <Nav.Link as={Link} to="/forms">Forms</Nav.Link>
-              {canManageTenantUsers && (
-                <Nav.Link as={Link} to="/users">Users</Nav.Link>
-              )}
-            </>
-          )}
-        </Nav>
-        <Nav>
-          {isAuthenticated && session ? (
-            <NavDropdown title={session.email} align="end">
-              {isAdmin && (
-                <>
-                  <NavDropdown.Item href="/admin" target="_blank" rel="noopener noreferrer"><i className="bi bi-shield-lock me-1"></i>Admin</NavDropdown.Item>
-                  <NavDropdown.Divider />
-                </>
-              )}
-              <NavDropdown.Item onClick={onLogout}><i className="bi bi-box-arrow-right me-1"></i>Sign out</NavDropdown.Item>
-            </NavDropdown>
-          ) : (
-            <>
-              <Nav.Link as={Link} to="/login"><i className="bi bi-box-arrow-in-right me-1"></i>Login</Nav.Link>
-              <Nav.Link as={Link} to="/signup"><i className="bi bi-person-plus me-1"></i>Sign Up</Nav.Link>
-            </>
-          )}
-        </Nav>
+        <Navbar.Toggle aria-controls="main-navbar" />
+        <Navbar.Collapse id="main-navbar">
+          <Nav className="me-auto">
+            {isAuthenticated && (
+              <>
+                <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
+                <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
+                <Nav.Link as={Link} to="/followups">Followups</Nav.Link>
+                <Nav.Link as={Link} to="/forms">Forms</Nav.Link>
+                {canManageTenantUsers && (
+                  <Nav.Link as={Link} to="/users">Users</Nav.Link>
+                )}
+              </>
+            )}
+          </Nav>
+          <Nav>
+            {isAuthenticated && session ? (
+              <NavDropdown title={session.email} align="end">
+                {isAdmin && (
+                  <>
+                    <NavDropdown.Item href="/admin" target="_blank" rel="noopener noreferrer"><i className="bi bi-shield-lock me-1"></i>Admin</NavDropdown.Item>
+                    <NavDropdown.Divider />
+                  </>
+                )}
+                <NavDropdown.Item onClick={onLogout}><i className="bi bi-box-arrow-right me-1"></i>Sign out</NavDropdown.Item>
+              </NavDropdown>
+            ) : (
+              <>
+                <Nav.Link as={Link} to="/login"><i className="bi bi-box-arrow-in-right me-1"></i>Login</Nav.Link>
+                <Nav.Link as={Link} to="/signup"><i className="bi bi-person-plus me-1"></i>Sign Up</Nav.Link>
+              </>
+            )}
+          </Nav>
+        </Navbar.Collapse>
       </Container>
     </Navbar>
   );

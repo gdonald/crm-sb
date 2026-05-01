@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Alert, Button, Card, Container, Form, Spinner } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Container, Form, Row, Spinner } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -52,33 +52,37 @@ export default function CompanyForm() {
   }
 
   return (
-    <Container style={{ maxWidth: 720 }} className="mt-4">
-      <Card>
-        <Card.Body>
-          <h2 className="mb-3"><i className={`bi ${editing ? 'bi-pencil-square' : 'bi-building-add'} me-2`}></i>{editing ? 'Edit company' : 'New company'}</h2>
-          {mutation.isError && <Alert variant="danger">{(mutation.error as Error).message}</Alert>}
-          <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
-            <Form.Group className="mb-3" controlId="company-name">
-              <Form.Label>Name</Form.Label>
-              <Form.Control
-                isInvalid={!!errors.name}
-                {...register('name')}
-              />
-              <Form.Control.Feedback type="invalid">{errors.name?.message}</Form.Control.Feedback>
-            </Form.Group>
-            <div className="d-flex gap-2">
-              <Button size="sm" type="submit" disabled={mutation.isPending}>
-                <i className="bi bi-check-lg me-1"></i>
-                {mutation.isPending ? 'Saving…' : 'Save'}
-              </Button>
-              <Link
-                to={editing ? `/companies/${editId}` : '/companies'}
-                className="btn btn-sm btn-secondary"
-              ><i className="bi bi-x-lg me-1"></i>Cancel</Link>
-            </div>
-          </Form>
-        </Card.Body>
-      </Card>
+    <Container className="mt-4">
+      <Row className="justify-content-center">
+        <Col md={10} lg={8}>
+          <Card>
+            <Card.Body>
+              <h2 className="mb-3"><i className={`bi ${editing ? 'bi-pencil-square' : 'bi-building-add'} me-2`}></i>{editing ? 'Edit company' : 'New company'}</h2>
+              {mutation.isError && <Alert variant="danger">{(mutation.error as Error).message}</Alert>}
+              <Form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
+                <Form.Group className="mb-3" controlId="company-name">
+                  <Form.Label>Name</Form.Label>
+                  <Form.Control
+                    isInvalid={!!errors.name}
+                    {...register('name')}
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.name?.message}</Form.Control.Feedback>
+                </Form.Group>
+                <div className="d-flex gap-2">
+                  <Button size="sm" type="submit" disabled={mutation.isPending}>
+                    <i className="bi bi-check-lg me-1"></i>
+                    {mutation.isPending ? 'Saving…' : 'Save'}
+                  </Button>
+                  <Link
+                    to={editing ? `/companies/${editId}` : '/companies'}
+                    className="btn btn-sm btn-secondary"
+                  ><i className="bi bi-x-lg me-1"></i>Cancel</Link>
+                </div>
+              </Form>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
     </Container>
   );
 }

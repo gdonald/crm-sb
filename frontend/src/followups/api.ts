@@ -10,6 +10,7 @@ export interface Followup {
   id: number;
   userId: number;
   contactId: number;
+  contactName: string;
   followupTypeId: number;
   completed: boolean;
   notes: string;
@@ -18,12 +19,13 @@ export interface Followup {
   updatedAt: string;
 }
 
-interface RawFollowup extends Omit<Followup, 'notes'> {
+interface RawFollowup extends Omit<Followup, 'notes' | 'contactName'> {
+  contactName: string | null;
   notes: string | null;
 }
 
 function normalize(f: RawFollowup): Followup {
-  return { ...f, notes: f.notes ?? '' };
+  return { ...f, contactName: f.contactName ?? '', notes: f.notes ?? '' };
 }
 
 async function pagedNormalize(promise: Promise<PagedModel<RawFollowup>>): Promise<PagedModel<Followup>> {

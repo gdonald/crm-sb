@@ -5,7 +5,7 @@ import { useController, useForm } from 'react-hook-form';
 import type { ControllerRenderProps } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Typeahead } from 'react-bootstrap-typeahead';
+import { AsyncTypeahead } from 'react-bootstrap-typeahead';
 import 'react-bootstrap-typeahead/css/Typeahead.css';
 import {
   createFollowup,
@@ -19,6 +19,7 @@ import { listContacts } from '../contacts/api';
 import type { Contact } from '../contacts/api';
 
 const PAGE_SIZE = 20;
+const CONTACT_SEARCH_LIMIT = 20;
 
 const followupSchema = z.object({
   contactId: z.coerce.number().int().positive('Pick a contact'),
@@ -46,14 +47,45 @@ function localToIso(local: string): string {
   return new Date(local).toISOString();
 }
 
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString();
+}
+
 function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString();
 }
 
+function contactLabel(c: Contact): string {
+  return [c.firstName, c.lastName].filter(Boolean).join(' ');
+}
+
+interface ContactSearchOption {
+  id: number;
+  firstName: string;
+  lastName: string;
+}
+
+function useContactSearch() {
+  const [query, setQuery] = useState('');
+  const search = useQuery({
+    queryKey: ['contacts-search', query],
+    queryFn: () => listContacts({ q: query, size: CONTACT_SEARCH_LIMIT }),
+    enabled: query.length >= 2,
+  });
+  const options: ContactSearchOption[] = search.data?.content ?? [];
+  return {
+    options,
+    isLoading: query.length >= 2 && search.isLoading,
+    handleSearch: (q: string) => setQuery(q),
+  };
+}
+
 export default function FollowupsListPage() {
   const [contactId, setContactId] = useState<number | undefined>();
+  const [selectedContact, setSelectedContact] = useState<ContactSearchOption | null>(null);
   const [modal, setModal] = useState<ModalState>({ kind: 'closed' });
   const sentinelRef = useRef<HTMLTableRowElement | null>(null);
+  const filterSearch = useContactSearch();
 
   const followups = useInfiniteQuery({
     queryKey: ['followups', { contactId }],
@@ -69,22 +101,6 @@ export default function FollowupsListPage() {
     () => followups.data?.pages.flatMap((p) => p.content) ?? [],
     [followups.data],
   );
-
-  const contacts = useQuery({
-    queryKey: ['contacts-lookup'],
-    queryFn: () => listContacts({ size: 200 }),
-  });
-
-  const contactOptions = useMemo(
-    () => contacts.data?.content ?? [],
-    [contacts.data],
-  );
-
-  const contactName = useMemo(() => {
-    const map = new Map<number, string>();
-    contactOptions.forEach((c) => map.set(c.id, [c.firstName, c.lastName].filter(Boolean).join(' ')));
-    return (id: number) => map.get(id) ?? `#${id}`;
-  }, [contactOptions]);
 
   const types = useQuery({
     queryKey: ['followup-types'],
@@ -126,16 +142,23 @@ export default function FollowupsListPage() {
 
       <div className="row g-2 mb-3">
         <div className="col-md-6">
-          <Typeahead
+          <AsyncTypeahead
             id="followups-contact-filter"
             inputProps={{ 'aria-label': 'Contact filter' }}
-            options={contactOptions}
-            labelKey={(c) => [(c as Contact).firstName, (c as Contact).lastName].filter(Boolean).join(' ')}
-            placeholder="All contacts"
-            isLoading={contacts.isLoading}
-            selected={contactOptions.filter((c) => c.id === contactId)}
-            onChange={(picks) => setContactId((picks[0] as Contact | undefined)?.id)}
+            options={filterSearch.options}
+            labelKey={(c) => contactLabel(c as Contact)}
+            placeholder="Search contacts…"
+            isLoading={filterSearch.isLoading}
+            onSearch={filterSearch.handleSearch}
+            selected={selectedContact ? [selectedContact] : []}
+            onChange={(picks) => {
+              const pick = picks[0] as ContactSearchOption | undefined;
+              setSelectedContact(pick ?? null);
+              setContactId(pick?.id);
+            }}
+            minLength={2}
             clearButton
+            useCache={false}
           />
         </div>
       </div>
@@ -161,10 +184,18 @@ export default function FollowupsListPage() {
             )}
             {rows.map((f) => (
               <tr key={f.id}>
-                <td>{formatWhen(f.whenAt)}</td>
-                <td>{contactName(f.contactId)}</td>
+                <td>{formatDate(f.whenAt)}</td>
+                <td>{f.contactName || '—'}</td>
                 <td>{typeName(f.followupTypeId)}</td>
-                <td>{f.notes || '—'}</td>
+                <td>
+                  <div
+                    className="text-truncate"
+                    style={{ maxWidth: 300 }}
+                    title={f.notes}
+                  >
+                    {f.notes || '—'}
+                  </div>
+                </td>
                 <td>
                   {f.completed
                     ? <Badge bg="success">Done</Badge>
@@ -222,29 +253,35 @@ type FollowupFormModalProps =
 interface ContactFieldProps {
   field: Pick<ControllerRenderProps, 'value' | 'onChange' | 'onBlur'>;
   error: { message?: string } | undefined;
+  initialSelection: ContactSearchOption | null;
 }
 
-function ContactField({ field, error }: ContactFieldProps) {
-  const contacts = useQuery({
-    queryKey: ['contacts-lookup'],
-    queryFn: () => listContacts({ size: 200 }),
-  });
-  const options = contacts.data?.content ?? [];
+function ContactField({ field, error, initialSelection }: ContactFieldProps) {
+  const [picked, setPicked] = useState<ContactSearchOption | null>(initialSelection);
+  const search = useContactSearch();
 
   return (
     <Form.Group className="mb-3" controlId="followup-contact">
       <Form.Label>Contact</Form.Label>
-      <Typeahead
+      <AsyncTypeahead
         id="followup-contact-typeahead"
         inputProps={{ id: 'followup-contact' }}
-        options={options}
-        labelKey={(c) => [(c as Contact).firstName, (c as Contact).lastName].filter(Boolean).join(' ')}
+        options={search.options}
+        labelKey={(c) => contactLabel(c as Contact)}
         placeholder="Search contacts…"
         isInvalid={!!error}
-        isLoading={contacts.isLoading}
-        selected={options.filter((c: Contact) => c.id === field.value)}
-        onChange={(picks) => field.onChange((picks[0] as Contact | undefined)?.id ?? 0)}
+        isLoading={search.isLoading}
+        onSearch={search.handleSearch}
+        selected={picked ? [picked] : []}
+        onChange={(picks) => {
+          const pick = picks[0] as ContactSearchOption | undefined;
+          setPicked(pick ?? null);
+          field.onChange(pick?.id ?? 0);
+        }}
         onBlur={field.onBlur}
+        minLength={2}
+        clearButton
+        useCache={false}
       />
       {error && <div className="invalid-feedback d-block">{error.message}</div>}
     </Form.Group>
@@ -286,6 +323,10 @@ function TypeField({ field, error }: TypeFieldProps) {
 function FollowupFormModal(props: FollowupFormModalProps) {
   const { mode, onClose } = props;
   const qc = useQueryClient();
+
+  const initialContact: ContactSearchOption | null = mode === 'edit'
+    ? { id: props.followup.contactId, firstName: props.followup.contactName, lastName: '' }
+    : null;
 
   const { register, handleSubmit, control, formState: { errors } } = useForm<FollowupInput, unknown, FollowupValues>({
     resolver: zodResolver(followupSchema),
@@ -330,7 +371,7 @@ function FollowupFormModal(props: FollowupFormModalProps) {
         </Modal.Header>
         <Modal.Body>
           {mutation.isError && <Alert variant="danger">{(mutation.error as Error).message}</Alert>}
-          <ContactField field={contact.field} error={errors.contactId} />
+          <ContactField field={contact.field} error={errors.contactId} initialSelection={initialContact} />
           <TypeField field={type.field} error={errors.followupTypeId} />
           <Form.Group className="mb-3" controlId="followup-when">
             <Form.Label>When</Form.Label>

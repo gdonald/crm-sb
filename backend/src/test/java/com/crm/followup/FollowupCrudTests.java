@@ -46,7 +46,7 @@ class FollowupCrudTests extends IntegrationTestBase {
     void createListGetUpdateDelete_roundTrip() throws Exception {
         String token = signupAndGetToken();
         long companyId = createCompany(token, "Acme");
-        long contactId = createContact(token, companyId, "Ada");
+        long contactId = createContactWithLast(token, companyId, "Ada", "Lovelace");
 
         MvcResult created = mvc.perform(authed(post("/api/v1/followups"), token)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -57,6 +57,7 @@ class FollowupCrudTests extends IntegrationTestBase {
             .andExpect(header().string("Location", startsWith("/api/v1/followups/")))
             .andExpect(jsonPath("$.id").isNumber())
             .andExpect(jsonPath("$.contactId").value(contactId))
+            .andExpect(jsonPath("$.contactName").value("Ada Lovelace"))
             .andExpect(jsonPath("$.followupTypeId").value(callTypeId))
             .andExpect(jsonPath("$.completed").value(false))
             .andExpect(jsonPath("$.notes").value("call to confirm"))
@@ -266,6 +267,30 @@ class FollowupCrudTests extends IntegrationTestBase {
     }
 
     @Test
+    void listIncludesContactName() throws Exception {
+        String token = signupAndGetToken();
+        long companyId = createCompany(token, "Acme");
+        long contactId = createContactWithLast(token, companyId, "Ada", "Lovelace");
+        createFollowup(token, contactId, callTypeId, "2026-05-01T15:00:00Z");
+
+        mvc.perform(authed(get("/api/v1/followups"), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].contactName").value("Ada Lovelace"));
+    }
+
+    @Test
+    void contactNameUsesFirstNameOnlyWhenLastNameMissing() throws Exception {
+        String token = signupAndGetToken();
+        long companyId = createCompany(token, "Acme");
+        long contactId = createContact(token, companyId, "Ada");
+        long fid = createFollowup(token, contactId, callTypeId, "2026-05-01T15:00:00Z");
+
+        mvc.perform(authed(get("/api/v1/followups/" + fid), token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.contactName").value("Ada"));
+    }
+
+    @Test
     void completedDefaultsToFalseWhenOmitted() throws Exception {
         String token = signupAndGetToken();
         long companyId = createCompany(token, "Acme");
@@ -311,6 +336,17 @@ class FollowupCrudTests extends IntegrationTestBase {
                 .content("""
                     {"firstName":"%s"}
                     """.formatted(firstName)))
+            .andExpect(status().isCreated())
+            .andReturn();
+        return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private long createContactWithLast(String token, long companyId, String firstName, String lastName) throws Exception {
+        MvcResult res = mvc.perform(authed(post("/api/v1/companies/" + companyId + "/contacts"), token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"firstName":"%s","lastName":"%s"}
+                    """.formatted(firstName, lastName)))
             .andExpect(status().isCreated())
             .andReturn();
         return json.readTree(res.getResponse().getContentAsString()).get("id").asLong();

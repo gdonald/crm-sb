@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Container, Form } from 'react-bootstrap';
+import { Alert, Button, Card, Col, Container, Form, Row } from 'react-bootstrap';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,51 +36,55 @@ export default function SignupPage() {
   }
 
   return (
-    <Container style={{ maxWidth: 480 }} className="mt-5">
-      <Card>
-        <Card.Body>
-          <h2 className="mb-3"><i className="bi bi-person-plus me-2"></i>Sign Up</h2>
-          {submitError && <Alert variant="danger">{submitError}</Alert>}
-          <Form onSubmit={handleSubmit(onSubmit)} noValidate>
-            <Form.Group className="mb-3" controlId="signup-tenant">
-              <Form.Label>Company</Form.Label>
-              <Form.Control
-                placeholder="Acme Co"
-                autoFocus
-                isInvalid={!!errors.tenantName}
-                {...register('tenantName')}
-              />
-              <Form.Control.Feedback type="invalid">{errors.tenantName?.message}</Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="signup-email">
-              <Form.Label>Email</Form.Label>
-              <Form.Control
-                type="email"
-                isInvalid={!!errors.email}
-                {...register('email')}
-              />
-              <Form.Control.Feedback type="invalid">{errors.email?.message}</Form.Control.Feedback>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="signup-password">
-              <Form.Label>Password</Form.Label>
-              <Form.Control
-                type="password"
-                isInvalid={!!errors.password}
-                {...register('password')}
-              />
-              <Form.Control.Feedback type="invalid">{errors.password?.message}</Form.Control.Feedback>
-              <Form.Text className="text-muted">At least 8 characters.</Form.Text>
-            </Form.Group>
-            <Button size="sm" type="submit" disabled={isSubmitting}>
-              <i className="bi bi-person-plus me-1"></i>
-              {isSubmitting ? 'Creating…' : 'Create Account'}
-            </Button>
-          </Form>
-          <div className="mt-3 text-muted">
-            Already have an account? <Link to="/login">Login</Link>
-          </div>
-        </Card.Body>
-      </Card>
+    <Container className="mt-5">
+      <Row className="justify-content-center">
+        <Col sm={8} md={6} lg={4}>
+          <Card>
+            <Card.Body>
+              <h2 className="mb-3"><i className="bi bi-person-plus me-2"></i>Sign Up</h2>
+              {submitError && <Alert variant="danger">{submitError}</Alert>}
+              <Form onSubmit={handleSubmit(onSubmit)} noValidate>
+                <Form.Group className="mb-3" controlId="signup-tenant">
+                  <Form.Label>Company</Form.Label>
+                  <Form.Control
+                    placeholder="Acme Co"
+                    autoFocus
+                    isInvalid={!!errors.tenantName}
+                    {...register('tenantName')}
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.tenantName?.message}</Form.Control.Feedback>
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="signup-email">
+                  <Form.Label>Email</Form.Label>
+                  <Form.Control
+                    type="email"
+                    isInvalid={!!errors.email}
+                    {...register('email')}
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.email?.message}</Form.Control.Feedback>
+                </Form.Group>
+                <Form.Group className="mb-3" controlId="signup-password">
+                  <Form.Label>Password</Form.Label>
+                  <Form.Control
+                    type="password"
+                    isInvalid={!!errors.password}
+                    {...register('password')}
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.password?.message}</Form.Control.Feedback>
+                  <Form.Text className="text-muted">At least 8 characters.</Form.Text>
+                </Form.Group>
+                <Button size="sm" type="submit" disabled={isSubmitting}>
+                  <i className="bi bi-person-plus me-1"></i>
+                  {isSubmitting ? 'Creating…' : 'Create Account'}
+                </Button>
+              </Form>
+              <div className="mt-3 text-muted">
+                Already have an account? <Link to="/login">Login</Link>
+              </div>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
     </Container>
   );
 }

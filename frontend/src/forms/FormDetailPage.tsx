@@ -1,4 +1,5 @@
-import { Alert, Badge, Button, Card, Container, Spinner, Table } from 'react-bootstrap';
+import { useState } from 'react';
+import { Alert, Badge, Button, Card, Container, Form, Modal, Spinner, Table } from 'react-bootstrap';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteForm, flattenFields, getForm, updateForm } from './api';
@@ -14,19 +15,31 @@ export default function FormDetailPage() {
     queryFn: () => getForm(formId),
   });
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteAcknowledged, setDeleteAcknowledged] = useState(false);
+
+  function closeDeleteModal() {
+    setConfirmDelete(false);
+    setDeleteAcknowledged(false);
+  }
+
   const removeForm = useMutation({
     mutationFn: () => deleteForm(formId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['forms'] });
+      closeDeleteModal();
       navigate('/forms');
     },
   });
+
+  const [confirmToggle, setConfirmToggle] = useState(false);
 
   const toggleActive = useMutation({
     mutationFn: (next: boolean) => updateForm(formId, { active: next }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['form', formId] });
       qc.invalidateQueries({ queryKey: ['forms'] });
+      setConfirmToggle(false);
     },
   });
 
@@ -38,15 +51,23 @@ export default function FormDetailPage() {
 
   return (
     <Container className="mt-4">
-      <div className="d-flex justify-content-between align-items-start mb-3">
-        <h1 className="h3">
+      <div className="d-flex justify-content-between align-items-center mb-3">
+        <h1 className="h3 mb-0">
           <i className="bi bi-ui-checks me-2"></i>{f.name}
-          {' '}
-          <Badge bg={f.active ? 'success' : 'secondary'} className="align-middle">
+        </h1>
+        <div className="d-flex gap-2 align-items-center">
+          <Badge bg={f.active ? 'success' : 'secondary'}>
             {f.active ? 'Active' : 'Inactive'}
           </Badge>
-        </h1>
-        <div className="d-flex gap-2">
+          <Button
+            size="sm"
+            variant={f.active ? 'warning' : 'success'}
+            disabled={toggleActive.isPending}
+            onClick={() => setConfirmToggle(true)}
+          >
+            <i className={`bi ${f.active ? 'bi-pause-circle' : 'bi-play-circle'} me-1`}></i>
+            {f.active ? 'Deactivate' : 'Activate'}
+          </Button>
           {!f.active && (
             <Link to={`/forms/${f.id}/edit`} className="btn btn-sm btn-primary">
               <i className="bi bi-pencil-square me-1"></i>Edit
@@ -54,19 +75,8 @@ export default function FormDetailPage() {
           )}
           <Button
             size="sm"
-            variant={f.active ? 'warning' : 'success'}
-            disabled={toggleActive.isPending}
-            onClick={() => toggleActive.mutate(!f.active)}
-          >
-            <i className={`bi ${f.active ? 'bi-pause-circle' : 'bi-play-circle'} me-1`}></i>
-            {f.active ? 'Deactivate' : 'Activate'}
-          </Button>
-          <Button
-            size="sm"
             variant="danger"
-            onClick={() => {
-              if (confirm(`Delete ${f.name}? This will remove its fields too.`)) removeForm.mutate();
-            }}
+            onClick={() => setConfirmDelete(true)}
             disabled={removeForm.isPending}
           >
             <i className="bi bi-trash me-1"></i>
@@ -124,6 +134,68 @@ export default function FormDetailPage() {
       )}
 
       <Link to="/forms" className="btn btn-sm btn-link"><i className="bi bi-arrow-left me-1"></i>Back to forms</Link>
+
+      <Modal show={confirmToggle} onHide={() => setConfirmToggle(false)}>
+        <Modal.Header closeButton>
+          <Modal.Title>
+            <i className={`bi ${f.active ? 'bi-pause-circle' : 'bi-play-circle'} me-2`}></i>
+            {f.active ? 'Deactivate form' : 'Activate form'}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {f.active
+            ? <p className="mb-0">Deactivate <strong>{f.name}</strong>? It will be editable again, but submissions will be disabled.</p>
+            : <p className="mb-0">Activate <strong>{f.name}</strong>? Its fields will be locked from editing.</p>}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button size="sm" variant="secondary" onClick={() => setConfirmToggle(false)} disabled={toggleActive.isPending}>
+            <i className="bi bi-x-lg me-1"></i>Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant={f.active ? 'warning' : 'success'}
+            onClick={() => toggleActive.mutate(!f.active)}
+            disabled={toggleActive.isPending}
+          >
+            <i className={`bi ${f.active ? 'bi-pause-circle' : 'bi-play-circle'} me-1`}></i>
+            {toggleActive.isPending ? 'Saving…' : (f.active ? 'Deactivate' : 'Activate')}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
+      <Modal show={confirmDelete} onHide={closeDeleteModal}>
+        <Modal.Header closeButton>
+          <Modal.Title>
+            <i className="bi bi-trash me-2"></i>Delete form
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {removeForm.isError && <Alert variant="danger">{(removeForm.error as Error).message}</Alert>}
+          <p>Delete <strong>{f.name}</strong>? This will remove its fields and any submitted records. This cannot be undone.</p>
+          <Form.Check
+            type="checkbox"
+            id="confirm-delete-ack"
+            label="I understand this is permanent."
+            checked={deleteAcknowledged}
+            onChange={(e) => setDeleteAcknowledged(e.target.checked)}
+            disabled={removeForm.isPending}
+          />
+        </Modal.Body>
+        <Modal.Footer>
+          <Button size="sm" variant="secondary" onClick={closeDeleteModal} disabled={removeForm.isPending}>
+            <i className="bi bi-x-lg me-1"></i>Cancel
+          </Button>
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => removeForm.mutate()}
+            disabled={removeForm.isPending || !deleteAcknowledged}
+          >
+            <i className="bi bi-trash me-1"></i>
+            {removeForm.isPending ? 'Deleting…' : 'Delete'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </Container>
   );
 }

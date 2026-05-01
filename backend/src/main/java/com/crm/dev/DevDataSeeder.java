@@ -8,6 +8,8 @@ import com.crm.field.Field;
 import com.crm.field.FieldRepository;
 import com.crm.fieldtype.FieldType;
 import com.crm.fieldtype.FieldTypeRepository;
+import com.crm.followup.Followup;
+import com.crm.followup.FollowupRepository;
 import com.crm.followuptype.FollowupType;
 import com.crm.followuptype.FollowupTypeRepository;
 import com.crm.form.Form;
@@ -43,6 +45,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -100,12 +104,15 @@ class DevDataSeeder implements CommandLineRunner {
         "email"
     );
 
+    static final int FOLLOWUP_COUNT = 100;
+
     private final TenantRepository tenants;
     private final UserRepository users;
     private final CompanyRepository companies;
     private final ContactRepository contacts;
     private final FieldTypeRepository fieldTypes;
     private final FollowupTypeRepository followupTypes;
+    private final FollowupRepository followups;
     private final RoleRepository roles;
     private final UserRoleRepository userRoles;
     private final FieldRepository fields;
@@ -126,6 +133,7 @@ class DevDataSeeder implements CommandLineRunner {
         ContactRepository contacts,
         FieldTypeRepository fieldTypes,
         FollowupTypeRepository followupTypes,
+        FollowupRepository followups,
         RoleRepository roles,
         UserRoleRepository userRoles,
         FieldRepository fields,
@@ -145,6 +153,7 @@ class DevDataSeeder implements CommandLineRunner {
         this.contacts = contacts;
         this.fieldTypes = fieldTypes;
         this.followupTypes = followupTypes;
+        this.followups = followups;
         this.roles = roles;
         this.userRoles = userRoles;
         this.fields = fields;
@@ -183,7 +192,7 @@ class DevDataSeeder implements CommandLineRunner {
         }
 
         Tenant t = tenants.save(new Tenant(TENANT_NAME));
-        users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD)));
+        User demo = users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD)));
 
         User owner = users.save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD)));
         userRoles.save(new UserRole(t.getId(), owner.getId(), adminRole.getId()));
@@ -231,10 +240,34 @@ class DevDataSeeder implements CommandLineRunner {
 
         seedCompleteForm(t.getId(), owner.getId());
 
+        seedFollowups(t.getId(), List.of(demo.getId(), owner.getId()), contactBatch, faker);
+
         log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
         log.info("seeded admin user {} / {} for tenant '{}'", OWNER_EMAIL, OWNER_PASSWORD, TENANT_NAME);
         log.info("seeded {} extra tenants, {} extra users, {} companies with {} contacts (faker seed={})",
             EXTRA_TENANT_COUNT, EXTRA_USER_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
+    }
+
+    private void seedFollowups(Long tenantId, List<Long> userIds, List<Contact> contactBatch, Faker faker) {
+        List<FollowupType> typeRefs = new ArrayList<>();
+        for (String name : FOLLOWUP_TYPE_NAMES) {
+            typeRefs.add(followupTypes.findByName(name).orElseThrow());
+        }
+        Instant now = Instant.now();
+        List<Followup> batch = new ArrayList<>();
+        for (int i = 0; i < FOLLOWUP_COUNT; i++) {
+            Long userId = userIds.get(faker.number().numberBetween(0, userIds.size()));
+            Contact contact = contactBatch.get(faker.number().numberBetween(0, contactBatch.size()));
+            FollowupType type = typeRefs.get(faker.number().numberBetween(0, typeRefs.size()));
+            int offsetMinutes = faker.number().numberBetween(-60 * 24 * 60, 60 * 24 * 60);
+            Instant whenAt = now.plus(Duration.ofMinutes(offsetMinutes));
+            Followup f = new Followup(tenantId, userId, contact.getId(), type.getId(), whenAt);
+            f.setCompleted(whenAt.isBefore(now) && faker.bool().bool());
+            f.setNotes(faker.lorem().sentence());
+            batch.add(f);
+        }
+        followups.saveAll(batch);
+        log.info("seeded {} followups across users {}", FOLLOWUP_COUNT, userIds);
     }
 
     private void seedCompleteForm(Long tenantId, Long userId) {

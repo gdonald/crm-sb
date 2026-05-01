@@ -42,7 +42,7 @@ describe('followups API client', () => {
   it('listFollowups normalizes null notes to empty string', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
       content: [{
-        id: 1, userId: 1, contactId: 1, followupTypeId: 1,
+        id: 1, userId: 1, contactId: 1, contactName: null, followupTypeId: 1,
         completed: false, notes: null, whenAt: '2026-05-01T15:00:00Z',
         createdAt: '2026-05-01T00:00:00Z', updatedAt: '2026-05-01T00:00:00Z',
       }],
@@ -50,17 +50,19 @@ describe('followups API client', () => {
     }));
     const page = await listFollowups();
     expect(page.content[0].notes).toBe('');
+    expect(page.content[0].contactName).toBe('');
   });
 
   it('getFollowup hits the by-id endpoint and normalizes notes', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse(200, {
-      id: 7, userId: 1, contactId: 2, followupTypeId: 3,
+      id: 7, userId: 1, contactId: 2, contactName: 'Ada Lovelace', followupTypeId: 3,
       completed: true, notes: null, whenAt: '2026-05-01T15:00:00Z',
       createdAt: '2026-05-01T00:00:00Z', updatedAt: '2026-05-01T00:00:00Z',
     }));
     const f = await getFollowup(7);
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/followups/7');
     expect(f.notes).toBe('');
+    expect(f.contactName).toBe('Ada Lovelace');
   });
 
   it('createFollowup POSTs to /followups', async () => {

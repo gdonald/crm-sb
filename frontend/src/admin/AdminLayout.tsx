@@ -15,17 +15,20 @@ function AdminNavbar() {
     <Navbar bg="dark" variant="dark" expand="lg" data-testid="admin-navbar">
       <Container>
         <Navbar.Brand as={Link} to="/admin">CRM Admin</Navbar.Brand>
-        <Nav className="me-auto">
-          <Nav.Link as={Link} to="/admin/tenants">Tenants</Nav.Link>
-          <Nav.Link as={Link} to="/admin/users">Users</Nav.Link>
-        </Nav>
-        <Nav>
-          {session && (
-            <NavDropdown title={session.email} align="end">
-              <NavDropdown.Item onClick={onLogout}><i className="bi bi-box-arrow-right me-1"></i>Sign out</NavDropdown.Item>
-            </NavDropdown>
-          )}
-        </Nav>
+        <Navbar.Toggle aria-controls="admin-navbar-collapse" />
+        <Navbar.Collapse id="admin-navbar-collapse">
+          <Nav className="me-auto">
+            <Nav.Link as={Link} to="/admin/tenants">Tenants</Nav.Link>
+            <Nav.Link as={Link} to="/admin/users">Users</Nav.Link>
+          </Nav>
+          <Nav>
+            {session && (
+              <NavDropdown title={session.email} align="end">
+                <NavDropdown.Item onClick={onLogout}><i className="bi bi-box-arrow-right me-1"></i>Sign out</NavDropdown.Item>
+              </NavDropdown>
+            )}
+          </Nav>
+        </Navbar.Collapse>
       </Container>
     </Navbar>
   );

@@ -77,7 +77,7 @@ export default function FormSubmitPage() {
   const allFields = flattenFields(f);
 
   return (
-    <Container style={{ maxWidth: 960 }} className="mt-4">
+    <Container className="mt-4">
       <Card>
         <Card.Body>
           <h2 className="mb-3"><i className="bi bi-pencil-square me-2"></i>{f.name}</h2>

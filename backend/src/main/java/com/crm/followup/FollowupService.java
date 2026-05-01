@@ -1,6 +1,7 @@
 package com.crm.followup;
 
 import com.crm.auth.CurrentUser;
+import com.crm.contact.Contact;
 import com.crm.contact.ContactRepository;
 import com.crm.followuptype.FollowupTypeRepository;
 import org.springframework.data.domain.Page;
@@ -50,22 +51,23 @@ public class FollowupService {
     public FollowupResponse create(FollowupCreateRequest req) {
         Long tenantId = currentUser.tenantId();
         Long userId = currentUser.userId();
-        requireOwnedContact(req.contactId(), tenantId);
+        Contact contact = loadOwnedContact(req.contactId(), tenantId);
         requireFollowupType(req.followupTypeId());
 
         Followup f = new Followup(tenantId, userId, req.contactId(), req.followupTypeId(), req.whenAt());
         f.setCompleted(Boolean.TRUE.equals(req.completed()));
         f.setNotes(req.notes());
-        return FollowupResponse.from(followups.save(f));
+        return FollowupResponse.of(followups.save(f), contact);
     }
 
     @Transactional
     public FollowupResponse update(Long id, FollowupUpdateRequest req) {
         Long tenantId = currentUser.tenantId();
         Followup f = loadOwned(id);
+        Contact contact = f.getContact();
 
         if (!req.contactId().equals(f.getContactId())) {
-            requireOwnedContact(req.contactId(), tenantId);
+            contact = loadOwnedContact(req.contactId(), tenantId);
             f.setContactId(req.contactId());
         }
         if (!req.followupTypeId().equals(f.getFollowupTypeId())) {
@@ -75,7 +77,7 @@ public class FollowupService {
         f.setWhenAt(req.whenAt());
         f.setCompleted(Boolean.TRUE.equals(req.completed()));
         f.setNotes(req.notes());
-        return FollowupResponse.from(followups.save(f));
+        return FollowupResponse.of(followups.save(f), contact);
     }
 
     @Transactional
@@ -92,10 +94,9 @@ public class FollowupService {
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "followup not found"));
     }
 
-    private void requireOwnedContact(Long contactId, Long tenantId) {
-        if (contacts.findByIdAndTenantId(contactId, tenantId).isEmpty()) {
-            throw new ResponseStatusException(NOT_FOUND, "contact not found");
-        }
+    private Contact loadOwnedContact(Long contactId, Long tenantId) {
+        return contacts.findByIdAndTenantId(contactId, tenantId)
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "contact not found"));
     }
 
     private void requireFollowupType(Long followupTypeId) {

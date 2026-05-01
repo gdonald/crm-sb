@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import FormDetailPage from '../../src/forms/FormDetailPage';
 import { jsonResponse, noContentResponse, renderWithProviders } from '../test-utils';
@@ -31,7 +31,6 @@ describe('FormDetailPage', () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.stubGlobal('location', { ...window.location, pathname: '/forms/1', href: '' });
     fetchMock.mockReset();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -90,6 +89,8 @@ describe('FormDetailPage', () => {
       '/forms/1',
     );
     fireEvent.click(await screen.findByRole('button', { name: /activate/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /activate/i }));
 
     await waitFor(() => {
       expect(fetchMock.mock.calls[1][1].method).toBe('PATCH');
@@ -111,6 +112,8 @@ describe('FormDetailPage', () => {
       '/forms/1',
     );
     fireEvent.click(await screen.findByRole('button', { name: /deactivate/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /deactivate/i }));
     await waitFor(() => {
       expect(JSON.parse(fetchMock.mock.calls[1][1].body as string)).toEqual({ active: false });
     });
@@ -125,7 +128,48 @@ describe('FormDetailPage', () => {
       '/forms/1',
     );
     fireEvent.click(await screen.findByRole('button', { name: /activate/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /activate/i }));
     expect(await screen.findByText(/oops/i)).toBeInTheDocument();
+  });
+
+  it('cancels the activate confirmation without calling the API', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({ active: false }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /activate/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(fetchMock.mock.calls.filter((c) => c[1]?.method === 'PATCH')).toHaveLength(0);
+  });
+
+  it('closes the activate modal when the close-X button is clicked', async () => {
+    fetchMock.mockResolvedValueOnce(formResponse({ active: false }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /activate/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /close/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('shows "Saving…" while activate is in flight', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ active: false }))
+      .mockReturnValueOnce(new Promise(() => {}));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /activate/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^activate$/i }));
+    expect(await within(dialog).findByRole('button', { name: /saving/i })).toBeDisabled();
   });
 
   it('deletes the form and navigates back to the list', async () => {
@@ -141,12 +185,37 @@ describe('FormDetailPage', () => {
     );
     await screen.findByRole('heading', { name: /Contact Us/i });
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+    const dialog = await screen.findByRole('dialog');
+    const confirmDeleteBtn = within(dialog).getByRole('button', { name: /^delete$/i });
+    expect(confirmDeleteBtn).toBeDisabled();
+    fireEvent.click(within(dialog).getByLabelText(/i understand/i));
+    expect(confirmDeleteBtn).toBeEnabled();
+    fireEvent.click(confirmDeleteBtn);
     await waitFor(() => expect(screen.getByText('forms-list')).toBeInTheDocument());
     expect(fetchMock.mock.calls[1][1].method).toBe('DELETE');
   });
 
-  it('does not delete if the user cancels the confirm', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('resets the acknowledge checkbox after closing and reopening the delete modal', async () => {
+    fetchMock.mockResolvedValue(formResponse());
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    await screen.findByRole('heading', { name: /Contact Us/i });
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+    let dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByLabelText(/i understand/i));
+    expect(within(dialog).getByRole('button', { name: /^delete$/i })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+    dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByLabelText(/i understand/i)).not.toBeChecked();
+    expect(within(dialog).getByRole('button', { name: /^delete$/i })).toBeDisabled();
+  });
+
+  it('does not delete if the user cancels the confirmation', async () => {
     fetchMock.mockResolvedValueOnce(formResponse());
     renderWithProviders(
       <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
@@ -154,7 +223,26 @@ describe('FormDetailPage', () => {
     );
     await screen.findByRole('heading', { name: /Contact Us/i });
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces an error in the delete modal when the request fails', async () => {
+    fetchMock
+      .mockResolvedValueOnce(formResponse())
+      .mockResolvedValueOnce(jsonResponse(500, { message: 'cannot delete' }));
+    renderWithProviders(
+      <Routes><Route path="/forms/:id" element={<FormDetailPage />} /></Routes>,
+      '/forms/1',
+    );
+    await screen.findByRole('heading', { name: /Contact Us/i });
+    fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByLabelText(/i understand/i));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }));
+    expect(await within(dialog).findByText(/cannot delete/i)).toBeInTheDocument();
   });
 
   it('shows "Deleting…" while delete is in flight', async () => {
@@ -167,7 +255,10 @@ describe('FormDetailPage', () => {
     );
     await screen.findByRole('heading', { name: /Contact Us/i });
     fireEvent.click(screen.getByRole('button', { name: /^delete$/i }));
-    expect(await screen.findByRole('button', { name: /deleting/i })).toBeDisabled();
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByLabelText(/i understand/i));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^delete$/i }));
+    expect(await within(dialog).findByRole('button', { name: /deleting/i })).toBeDisabled();
   });
 
   it('surfaces the load error when the form is missing', async () => {

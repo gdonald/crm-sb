@@ -69,7 +69,7 @@ function Editor({ form, fieldTypes, qc }: EditorProps) {
   });
 
   return (
-    <Container fluid className="mt-4">
+    <Container className="mt-4">
       <Row>
         <Col lg={7}>
           <Card>
@@ -586,10 +586,24 @@ function AddField({ form, row, fieldTypes, onAdded }: { form: CrmForm; row: Form
   const [typeId, setTypeId] = useState(fieldTypes[0]?.id ?? 0);
   const [name, setName] = useState('');
   const [label, setLabel] = useState('');
+  const [placeholder, setPlaceholder] = useState('');
+  const [help, setHelp] = useState('');
 
   const add = useMutation({
-    mutationFn: () => addField(form.id, row.id, { fieldTypeId: typeId, name: name.trim(), label: label.trim() }),
-    onSuccess: () => { setName(''); setLabel(''); onAdded(); },
+    mutationFn: () => addField(form.id, row.id, {
+      fieldTypeId: typeId,
+      name: name.trim(),
+      label: label.trim(),
+      placeholder,
+      help,
+    }),
+    onSuccess: () => {
+      setName('');
+      setLabel('');
+      setPlaceholder('');
+      setHelp('');
+      onAdded();
+    },
   });
 
   const canSubmit = name.trim().length > 0 && label.trim().length > 0 && typeId > 0;
@@ -621,6 +635,14 @@ function AddField({ form, row, fieldTypes, onAdded }: { form: CrmForm; row: Form
             </Form.Group>
           </Col>
         </Row>
+        <Form.Group className="mb-2" controlId={`add-field-placeholder-${idSuffix}`}>
+          <Form.Label>Placeholder</Form.Label>
+          <Form.Control value={placeholder} maxLength={255} onChange={(e) => setPlaceholder(e.target.value)} />
+        </Form.Group>
+        <Form.Group className="mb-2" controlId={`add-field-help-${idSuffix}`}>
+          <Form.Label>Help text</Form.Label>
+          <Form.Control as="textarea" rows={2} value={help} maxLength={255} onChange={(e) => setHelp(e.target.value)} />
+        </Form.Group>
         {add.isError && <Alert variant="danger">{(add.error as Error).message}</Alert>}
         <Button
           size="sm"

@@ -84,14 +84,8 @@ function renderValue(field: FormField | undefined, value: string) {
         <span
           aria-label={`Color swatch ${value}`}
           role="img"
-          style={{
-            display: 'inline-block',
-            width: 16,
-            height: 16,
-            backgroundColor: value,
-            border: '1px solid #ced4da',
-            borderRadius: 3,
-          }}
+          className="d-inline-block border rounded-1"
+          style={{ width: 16, height: 16, backgroundColor: value }}
         />
         {value}
       </span>

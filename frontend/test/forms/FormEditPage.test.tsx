@@ -497,6 +497,32 @@ describe('FormEditPage', () => {
     });
   });
 
+  it('adds a field with placeholder and help text via the add panel', async () => {
+    const group = makeGroup({ id: 100, rows: [makeRow({ id: 200 })] });
+    fetchMock
+      .mockResolvedValueOnce(formResponse({ groups: [group] }))
+      .mockResolvedValueOnce(fieldTypesResponse())
+      .mockResolvedValueOnce(jsonResponse(201, makeField({ id: 9, name: 'a', label: 'A', placeholder: 'p', help: 'h' })))
+      .mockResolvedValue(formResponse({ groups: [group] }));
+
+    renderEdit();
+    await screen.findByText(/no fields yet/i);
+
+    fireEvent.change(document.querySelector('#add-field-name-200') as HTMLInputElement, { target: { value: 'a' } });
+    fireEvent.change(document.querySelector('#add-field-label-200') as HTMLInputElement, { target: { value: 'A' } });
+    fireEvent.change(document.querySelector('#add-field-placeholder-200') as HTMLInputElement, { target: { value: 'p' } });
+    fireEvent.change(document.querySelector('#add-field-help-200') as HTMLTextAreaElement, { target: { value: 'h' } });
+    fireEvent.click(screen.getByRole('button', { name: /add field to row 1/i }));
+
+    await waitFor(() => {
+      const post = fetchMock.mock.calls.find((c) => c[0] === '/api/v1/forms/1/rows/200/fields' && c[1]?.method === 'POST');
+      expect(post).toBeTruthy();
+      expect(JSON.parse(post![1].body as string)).toEqual({
+        fieldTypeId: 1, name: 'a', label: 'A', placeholder: 'p', help: 'h',
+      });
+    });
+  });
+
   it('disables add-field button when name or label is blank', async () => {
     const group = makeGroup({ id: 100, rows: [makeRow({ id: 200 })] });
     fetchMock
@@ -634,7 +660,8 @@ describe('FormEditPage', () => {
       .mockResolvedValue(formResponse({ groups: singleRowGroups({ ...field, placeholder: 'p', help: 'h' }) }));
 
     renderEdit();
-    const placeholderInput = await screen.findByLabelText(/placeholder/i);
+    await screen.findByDisplayValue(field.label);
+    const placeholderInput = document.querySelector('#field-9-placeholder') as HTMLInputElement;
     fireEvent.change(placeholderInput, { target: { value: 'p' } });
     fireEvent.blur(placeholderInput);
     await waitFor(() => {
@@ -643,7 +670,7 @@ describe('FormEditPage', () => {
       expect(JSON.parse(patch![1].body as string)).toEqual({ placeholder: 'p' });
     });
 
-    const helpInput = screen.getByLabelText(/help text/i);
+    const helpInput = document.querySelector('#field-9-help') as HTMLTextAreaElement;
     fireEvent.change(helpInput, { target: { value: 'h' } });
     fireEvent.blur(helpInput);
     await waitFor(() => {
