@@ -10,6 +10,8 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     Optional<Company> findByIdAndTenantId(Long id, Long tenantId);
 
+    Optional<Company> findByTenantIdAndName(Long tenantId, String name);
+
     boolean existsByIdAndTenantId(Long id, Long tenantId);
 
     Page<Company> findAllByTenantId(Long tenantId, Pageable pageable);

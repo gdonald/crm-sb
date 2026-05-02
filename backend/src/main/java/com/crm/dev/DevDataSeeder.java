@@ -28,6 +28,11 @@ import com.crm.formgrouprow.FormGroupRow;
 import com.crm.formgrouprow.FormGroupRowRepository;
 import com.crm.formrecord.FormRecord;
 import com.crm.formrecord.FormRecordRepository;
+import com.crm.lead.Lead;
+import com.crm.lead.LeadRepository;
+import com.crm.leadstatus.LeadStatus;
+import com.crm.leadstatus.LeadStatusRepository;
+import com.crm.leadstatus.LeadStatusSeeder;
 import com.crm.role.Role;
 import com.crm.role.RoleRepository;
 import com.crm.tenant.Tenant;
@@ -105,6 +110,7 @@ class DevDataSeeder implements CommandLineRunner {
     );
 
     static final int FOLLOWUP_COUNT = 100;
+    static final int LEAD_COUNT = 30;
 
     private final TenantRepository tenants;
     private final UserRepository users;
@@ -113,6 +119,9 @@ class DevDataSeeder implements CommandLineRunner {
     private final FieldTypeRepository fieldTypes;
     private final FollowupTypeRepository followupTypes;
     private final FollowupRepository followups;
+    private final LeadStatusRepository leadStatuses;
+    private final LeadStatusSeeder leadStatusSeeder;
+    private final LeadRepository leads;
     private final RoleRepository roles;
     private final UserRoleRepository userRoles;
     private final FieldRepository fields;
@@ -134,6 +143,9 @@ class DevDataSeeder implements CommandLineRunner {
         FieldTypeRepository fieldTypes,
         FollowupTypeRepository followupTypes,
         FollowupRepository followups,
+        LeadStatusRepository leadStatuses,
+        LeadStatusSeeder leadStatusSeeder,
+        LeadRepository leads,
         RoleRepository roles,
         UserRoleRepository userRoles,
         FieldRepository fields,
@@ -154,6 +166,9 @@ class DevDataSeeder implements CommandLineRunner {
         this.fieldTypes = fieldTypes;
         this.followupTypes = followupTypes;
         this.followups = followups;
+        this.leadStatuses = leadStatuses;
+        this.leadStatusSeeder = leadStatusSeeder;
+        this.leads = leads;
         this.roles = roles;
         this.userRoles = userRoles;
         this.fields = fields;
@@ -192,6 +207,7 @@ class DevDataSeeder implements CommandLineRunner {
         }
 
         Tenant t = tenants.save(new Tenant(TENANT_NAME));
+        leadStatusSeeder.seedDefaults(t.getId());
         User demo = users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD)));
 
         User owner = users.save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD)));
@@ -205,7 +221,9 @@ class DevDataSeeder implements CommandLineRunner {
         while (extraTenantList.size() < EXTRA_TENANT_COUNT) {
             String name = faker.company().name();
             if (seen.add(name)) {
-                extraTenantList.add(tenants.save(new Tenant(name)));
+                Tenant extra = tenants.save(new Tenant(name));
+                leadStatusSeeder.seedDefaults(extra.getId());
+                extraTenantList.add(extra);
             }
         }
 
@@ -242,10 +260,32 @@ class DevDataSeeder implements CommandLineRunner {
 
         seedFollowups(t.getId(), List.of(demo.getId(), owner.getId()), contactBatch, faker);
 
+        seedLeads(t.getId(), faker);
+
         log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
         log.info("seeded admin user {} / {} for tenant '{}'", OWNER_EMAIL, OWNER_PASSWORD, TENANT_NAME);
         log.info("seeded {} extra tenants, {} extra users, {} companies with {} contacts (faker seed={})",
             EXTRA_TENANT_COUNT, EXTRA_USER_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
+    }
+
+    private void seedLeads(Long tenantId, Faker faker) {
+        List<LeadStatus> statusRefs = leadStatuses.findAllByTenantId(tenantId, org.springframework.data.domain.Sort.by("id"));
+        List<Lead> batch = new ArrayList<>();
+        for (int i = 0; i < LEAD_COUNT; i++) {
+            String first = faker.name().firstName();
+            String last = faker.name().lastName();
+            LeadStatus status = statusRefs.get(faker.number().numberBetween(0, statusRefs.size()));
+            Lead l = new Lead(tenantId, status.getId(), last);
+            l.setFirstName(first);
+            l.setCompanyName(faker.company().name());
+            l.setEmail(faker.internet().emailAddress(
+                (first + "." + last).toLowerCase(Locale.ROOT).replaceAll("[^a-z.]", "")
+            ));
+            l.setPhone(faker.phoneNumber().cellPhone());
+            batch.add(l);
+        }
+        leads.saveAll(batch);
+        log.info("seeded {} leads for tenant {}", LEAD_COUNT, tenantId);
     }
 
     private void seedFollowups(Long tenantId, List<Long> userIds, List<Contact> contactBatch, Faker faker) {

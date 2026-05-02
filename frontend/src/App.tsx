@@ -11,6 +11,7 @@ import CompanyForm from './companies/CompanyForm';
 import ContactsListPage from './contacts/ContactsListPage';
 import ContactForm from './contacts/ContactForm';
 import FollowupsListPage from './followups/FollowupsListPage';
+import LeadsListPage from './leads/LeadsListPage';
 import FormsListPage from './forms/FormsListPage';
 import FormDetailPage from './forms/FormDetailPage';
 import FormEditPage from './forms/FormEditPage';
@@ -39,6 +40,7 @@ function AppNavbar() {
               <>
                 <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
                 <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
+                <Nav.Link as={Link} to="/leads">Leads</Nav.Link>
                 <Nav.Link as={Link} to="/followups">Followups</Nav.Link>
                 <Nav.Link as={Link} to="/forms">Forms</Nav.Link>
                 {canManageTenantUsers && (
@@ -96,6 +98,8 @@ export default function App() {
           <Route path="/contacts/:id/edit" element={<ProtectedRoute><ContactForm mode="edit" /></ProtectedRoute>} />
 
           <Route path="/followups" element={<ProtectedRoute><FollowupsListPage /></ProtectedRoute>} />
+
+          <Route path="/leads" element={<ProtectedRoute><LeadsListPage /></ProtectedRoute>} />
 
           <Route path="/forms" element={<ProtectedRoute><FormsListPage /></ProtectedRoute>} />
           <Route path="/forms/:id" element={<ProtectedRoute><FormDetailPage /></ProtectedRoute>} />

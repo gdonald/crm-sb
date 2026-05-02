@@ -1,5 +1,6 @@
 package com.crm.auth;
 
+import com.crm.leadstatus.LeadStatusSeeder;
 import com.crm.role.Role;
 import com.crm.role.RoleRepository;
 import com.crm.tenant.Tenant;
@@ -26,6 +27,7 @@ public class AuthService {
     private final UserRepository users;
     private final RoleRepository roles;
     private final UserRoleRepository userRoles;
+    private final LeadStatusSeeder leadStatusSeeder;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwt;
 
@@ -34,6 +36,7 @@ public class AuthService {
         UserRepository users,
         RoleRepository roles,
         UserRoleRepository userRoles,
+        LeadStatusSeeder leadStatusSeeder,
         PasswordEncoder passwordEncoder,
         JwtService jwt
     ) {
@@ -41,6 +44,7 @@ public class AuthService {
         this.users = users;
         this.roles = roles;
         this.userRoles = userRoles;
+        this.leadStatusSeeder = leadStatusSeeder;
         this.passwordEncoder = passwordEncoder;
         this.jwt = jwt;
     }
@@ -55,6 +59,7 @@ public class AuthService {
             throw new ResponseStatusException(CONFLICT, "tenant name already taken: " + req.tenantName());
         }
         Tenant tenant = tenants.save(new Tenant(req.tenantName()));
+        leadStatusSeeder.seedDefaults(tenant.getId());
         User user = users.save(new User(
             tenant.getId(),
             email,
