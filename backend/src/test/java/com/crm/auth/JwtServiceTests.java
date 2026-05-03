@@ -23,7 +23,7 @@ class JwtServiceTests extends IntegrationTestBase {
 
     private User newUser() {
         var tenant = tenantRepository.save(new com.crm.tenant.Tenant("Reissue Co"));
-        return userRepository.save(new User(tenant.getId(), "reissue@test", "x"));
+        return userRepository.save(new User(tenant.getId(), "reissue@test", "x", "Re", "Issue"));
     }
 
     @Test

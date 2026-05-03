@@ -39,8 +39,8 @@ class TenantCrudTests extends IntegrationTestBase {
             createTenant(token, "Counted").getResponse().getContentAsString()
         ).get("id").asLong();
 
-        users.save(new User(tenantId, "u1-" + UUID.randomUUID() + "@x.test", "x"));
-        users.save(new User(tenantId, "u2-" + UUID.randomUUID() + "@x.test", "x"));
+        users.save(new User(tenantId, "u1-" + UUID.randomUUID() + "@x.test", "x", "Test", "User"));
+        users.save(new User(tenantId, "u2-" + UUID.randomUUID() + "@x.test", "x", "Test", "User"));
         long companyId = companies.save(new Company(tenantId, "Co " + UUID.randomUUID())).getId();
         companies.save(new Company(tenantId, "Co " + UUID.randomUUID()));
         companies.save(new Company(tenantId, "Co " + UUID.randomUUID()));
@@ -64,10 +64,10 @@ class TenantCrudTests extends IntegrationTestBase {
         long denseId = json.readTree(createTenant(token, "Dense").getResponse().getContentAsString())
             .get("id").asLong();
 
-        users.save(new User(sparseId, "s1-" + UUID.randomUUID() + "@x.test", "x"));
-        users.save(new User(denseId, "d1-" + UUID.randomUUID() + "@x.test", "x"));
-        users.save(new User(denseId, "d2-" + UUID.randomUUID() + "@x.test", "x"));
-        users.save(new User(denseId, "d3-" + UUID.randomUUID() + "@x.test", "x"));
+        users.save(new User(sparseId, "s1-" + UUID.randomUUID() + "@x.test", "x", "Test", "User"));
+        users.save(new User(denseId, "d1-" + UUID.randomUUID() + "@x.test", "x", "Test", "User"));
+        users.save(new User(denseId, "d2-" + UUID.randomUUID() + "@x.test", "x", "Test", "User"));
+        users.save(new User(denseId, "d3-" + UUID.randomUUID() + "@x.test", "x", "Test", "User"));
 
         mvc.perform(authed(get("/api/v1/tenants").param("sort", "userCount,desc"), token))
             .andExpect(status().isOk())
@@ -226,7 +226,7 @@ class TenantCrudTests extends IntegrationTestBase {
         String tenant = "Tenant-" + UUID.randomUUID();
         String email = "user-" + UUID.randomUUID() + "@x.test";
         String body = """
-            {"tenantName":"%s","email":"%s","password":"hunter2hunter2"}
+            {"tenantName":"%s","email":"%s","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """.formatted(tenant, email);
         MvcResult res = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body))

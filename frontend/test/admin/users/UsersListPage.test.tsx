@@ -8,12 +8,13 @@ import { resetIntersectionObservers, triggerLastIntersection } from '../../test-
 const fetchMock = vi.fn();
 
 function pagedUsers(
-  content: { id: number; tenantId: number; tenantName?: string; email: string }[],
+  content: { id: number; tenantId: number; tenantName?: string; email: string; firstName?: string; lastName?: string }[],
   opts: { number?: number; totalPages?: number; totalElements?: number } = {},
 ) {
   return jsonResponse(200, {
     content: content.map((u) => ({
       id: u.id, tenantId: u.tenantId, tenantName: u.tenantName ?? 'Acme', email: u.email,
+      firstName: u.firstName ?? 'Test', lastName: u.lastName ?? 'User',
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     })),
     page: {
@@ -269,6 +270,8 @@ describe('UsersListPage', () => {
     const tenantInput = within(dialog).getByPlaceholderText(/search tenants/i);
     fireEvent.focus(tenantInput);
     fireEvent.click(await within(dialog).findByRole('option', { name: 'Acme' }));
+    fireEvent.change(within(dialog).getByLabelText(/^first name$/i), { target: { value: 'Newt' } });
+    fireEvent.change(within(dialog).getByLabelText(/^last name$/i), { target: { value: 'Tester' } });
     fireEvent.change(within(dialog).getByLabelText(/^email$/i), { target: { value: 'new@x.test' } });
     fireEvent.change(within(dialog).getByLabelText(/^password$/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.change(within(dialog).getByLabelText(/^confirm password$/i), { target: { value: 'hunter2hunter2' } });
@@ -280,6 +283,7 @@ describe('UsersListPage', () => {
     expect(post).toBeDefined();
     expect(JSON.parse(post![1].body as string)).toEqual({
       tenantId: 1, email: 'new@x.test', password: 'hunter2hunter2',
+      firstName: 'Newt', lastName: 'Tester',
     });
     expect(await screen.findByText('new@x.test')).toBeInTheDocument();
   });
@@ -309,7 +313,7 @@ describe('UsersListPage', () => {
       String(url) === '/api/v1/users/5' && init?.method === 'PUT');
     expect(put).toBeDefined();
     const body = JSON.parse(put![1].body as string);
-    expect(body).toEqual({ tenantId: 1, email: 'new@x.test' });
+    expect(body).toEqual({ tenantId: 1, email: 'new@x.test', firstName: 'Test', lastName: 'User' });
     await waitFor(() => expect(screen.getByRole('cell', { name: 'new@x.test' })).toBeInTheDocument());
   });
 
@@ -334,7 +338,10 @@ describe('UsersListPage', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const put = fetchMock.mock.calls.find(([url, init]) =>
       String(url) === '/api/v1/users/5' && init?.method === 'PUT');
-    expect(JSON.parse(put![1].body as string).password).toBe('newpassword123');
+    const body = JSON.parse(put![1].body as string);
+    expect(body.password).toBe('newpassword123');
+    expect(body.firstName).toBe('Test');
+    expect(body.lastName).toBe('User');
   });
 
   it('blocks create when the password confirmation does not match', async () => {
@@ -470,6 +477,8 @@ describe('UsersListPage', () => {
     const tenantInput = within(dialog).getByPlaceholderText(/search tenants/i);
     fireEvent.focus(tenantInput);
     fireEvent.click(await within(dialog).findByRole('option', { name: 'Acme' }));
+    fireEvent.change(within(dialog).getByLabelText(/^first name$/i), { target: { value: 'A' } });
+    fireEvent.change(within(dialog).getByLabelText(/^last name$/i), { target: { value: 'B' } });
     fireEvent.change(within(dialog).getByLabelText(/^email$/i), { target: { value: 'dup@x.test' } });
     fireEvent.change(within(dialog).getByLabelText(/^password$/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.change(within(dialog).getByLabelText(/^confirm password$/i), { target: { value: 'hunter2hunter2' } });
@@ -492,6 +501,8 @@ describe('UsersListPage', () => {
     const tenantInput = within(dialog).getByPlaceholderText(/search tenants/i);
     fireEvent.focus(tenantInput);
     fireEvent.click(await within(dialog).findByRole('option', { name: 'Acme' }));
+    fireEvent.change(within(dialog).getByLabelText(/^first name$/i), { target: { value: 'A' } });
+    fireEvent.change(within(dialog).getByLabelText(/^last name$/i), { target: { value: 'B' } });
     fireEvent.change(within(dialog).getByLabelText(/^email$/i), { target: { value: 'a@x.test' } });
     fireEvent.change(within(dialog).getByLabelText(/^password$/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.change(within(dialog).getByLabelText(/^confirm password$/i), { target: { value: 'hunter2hunter2' } });

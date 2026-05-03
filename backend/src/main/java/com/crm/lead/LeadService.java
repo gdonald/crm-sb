@@ -93,10 +93,13 @@ public class LeadService {
 
     @Transactional
     public void delete(Long id) {
-        long deleted = leads.deleteByIdAndTenantId(id, currentUser.tenantId());
-        if (deleted == 0) {
-            throw new ResponseStatusException(NOT_FOUND, "lead not found");
+        Long tenantId = currentUser.tenantId();
+        Lead l = leads.findByIdAndTenantId(id, tenantId)
+            .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "lead not found"));
+        if (contacts.existsByTenantIdAndLeadId(tenantId, l.getId())) {
+            throw new ResponseStatusException(CONFLICT, "cannot delete lead: converted to contact");
         }
+        leads.deleteByIdAndTenantId(id, tenantId);
     }
 
     @Transactional
@@ -121,6 +124,7 @@ public class LeadService {
             .orElseGet(() -> companies.save(new Company(tenantId, l.getCompanyName())));
 
         Contact contact = new Contact(tenantId, company.getId(), l.getFirstName());
+        contact.setLeadId(l.getId());
         contact.setLastName(l.getLastName());
         contact.setEmail(l.getEmail());
         contact = contacts.save(contact);

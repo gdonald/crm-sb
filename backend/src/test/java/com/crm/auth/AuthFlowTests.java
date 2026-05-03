@@ -28,7 +28,7 @@ class AuthFlowTests extends IntegrationTestBase {
     @Test
     void signupCreatesTenantAndReturnsJwt() throws Exception {
         String body = """
-            {"tenantName":"Acme Co","email":"owner@acme.test","password":"hunter2hunter2"}
+            {"tenantName":"Acme Co","email":"owner@acme.test","password":"hunter2hunter2","firstName":"Ada","lastName":"Lovelace"}
             """;
         mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -36,21 +36,40 @@ class AuthFlowTests extends IntegrationTestBase {
             .andExpect(jsonPath("$.token").isNotEmpty())
             .andExpect(jsonPath("$.tenantId").isNumber())
             .andExpect(jsonPath("$.email").value("owner@acme.test"))
+            .andExpect(jsonPath("$.firstName").value("Ada"))
+            .andExpect(jsonPath("$.lastName").value("Lovelace"))
             .andExpect(jsonPath("$.roles").isArray())
             .andExpect(jsonPath("$.roles.length()").value(0));
+    }
+
+    @Test
+    void signupRejectsBlankFirstOrLastName() throws Exception {
+        mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"tenantName":"NoFirst Co","email":"nf@x.test","password":"hunter2hunter2","firstName":"","lastName":"Doe"}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.firstName").exists());
+
+        mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"tenantName":"NoLast Co","email":"nl@x.test","password":"hunter2hunter2","firstName":"Ada","lastName":""}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors.lastName").exists());
     }
 
     @Test
     void signupRejectsDuplicateTenantName() throws Exception {
         mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                    {"tenantName":"Dup Co","email":"a@x.test","password":"hunter2hunter2"}
+                    {"tenantName":"Dup Co","email":"a@x.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """))
             .andExpect(status().isOk());
 
         mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                    {"tenantName":"Dup Co","email":"b@x.test","password":"hunter2hunter2"}
+                    {"tenantName":"Dup Co","email":"b@x.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """))
             .andExpect(status().isConflict());
     }
@@ -59,13 +78,13 @@ class AuthFlowTests extends IntegrationTestBase {
     void signupRejectsDuplicateEmail() throws Exception {
         mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                    {"tenantName":"First Co","email":"shared@x.test","password":"hunter2hunter2"}
+                    {"tenantName":"First Co","email":"shared@x.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """))
             .andExpect(status().isOk());
 
         mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                    {"tenantName":"Second Co","email":"shared@x.test","password":"hunter2hunter2"}
+                    {"tenantName":"Second Co","email":"shared@x.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """))
             .andExpect(status().isConflict());
     }
@@ -73,7 +92,7 @@ class AuthFlowTests extends IntegrationTestBase {
     @Test
     void signupValidationRejectsBadEmailAndShortPassword() throws Exception {
         String badEmail = """
-            {"tenantName":"X","email":"not-an-email","password":"hunter2hunter2"}
+            {"tenantName":"X","email":"not-an-email","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """;
         mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(badEmail))
@@ -90,7 +109,7 @@ class AuthFlowTests extends IntegrationTestBase {
     @Test
     void loginReturnsJwtAndRejectsBadPassword() throws Exception {
         String signup = """
-            {"tenantName":"Login Co","email":"u@login.test","password":"correctpassword"}
+            {"tenantName":"Login Co","email":"u@login.test","password":"correctpassword","firstName":"Test","lastName":"User"}
             """;
         mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(signup))
@@ -134,7 +153,7 @@ class AuthFlowTests extends IntegrationTestBase {
     @Test
     void loginRejectsUnknownEmail() throws Exception {
         String body = """
-            {"email":"ghost@nope.test","password":"hunter2hunter2"}
+            {"email":"ghost@nope.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """;
         mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -144,7 +163,7 @@ class AuthFlowTests extends IntegrationTestBase {
     @Test
     void meEndpointReturnsAuthenticatedUserAndRequiresToken() throws Exception {
         String signup = """
-            {"tenantName":"Me Co","email":"me@me.test","password":"hunter2hunter2"}
+            {"tenantName":"Me Co","email":"me@me.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """;
         MvcResult signupResult = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(signup))
@@ -160,6 +179,8 @@ class AuthFlowTests extends IntegrationTestBase {
             .andExpect(jsonPath("$.userId").value(userId))
             .andExpect(jsonPath("$.tenantId").value(tenantId))
             .andExpect(jsonPath("$.email").value("me@me.test"))
+            .andExpect(jsonPath("$.firstName").value("Test"))
+            .andExpect(jsonPath("$.lastName").value("User"))
             .andExpect(jsonPath("$.roles").isArray());
 
         mvc.perform(get("/api/v1/me"))
@@ -169,9 +190,27 @@ class AuthFlowTests extends IntegrationTestBase {
     }
 
     @Test
+    void meReturns404WhenAuthenticatedUserNoLongerExists() throws Exception {
+        String signup = """
+            {"tenantName":"Ghost Co","email":"ghost-me@me.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
+            """;
+        MvcResult signupResult = mvc.perform(post("/api/v1/auth/signup")
+                .contentType(MediaType.APPLICATION_JSON).content(signup))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode auth = json.readTree(signupResult.getResponse().getContentAsString());
+        String token = auth.get("token").asString();
+        long userId = auth.get("userId").asLong();
+        userRepository.deleteById(userId);
+
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + token))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void loginIncludesAssignedRoleNames() throws Exception {
         String signup = """
-            {"tenantName":"Roled Co","email":"admin@role.test","password":"hunter2hunter2"}
+            {"tenantName":"Roled Co","email":"admin@role.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """;
         MvcResult signupResult = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(signup))
@@ -185,7 +224,7 @@ class AuthFlowTests extends IntegrationTestBase {
         userRoleRepository.save(new UserRole(tenantId, userId, admin.getId()));
 
         String login = """
-            {"email":"admin@role.test","password":"hunter2hunter2"}
+            {"email":"admin@role.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """;
         MvcResult loginResult = mvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON).content(login))

@@ -9,5 +9,7 @@ public record AuthResponse(
     Long userId,
     Long tenantId,
     String email,
+    String firstName,
+    String lastName,
     List<String> roles
 ) {}

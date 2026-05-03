@@ -26,4 +26,6 @@ public interface ContactRepository extends JpaRepository<Contact, Long> {
     Page<Contact> searchByTenantId(@Param("tenantId") Long tenantId, @Param("q") String q, Pageable pageable);
 
     long deleteByIdAndTenantId(Long id, Long tenantId);
+
+    boolean existsByTenantIdAndLeadId(Long tenantId, Long leadId);
 }

@@ -10,6 +10,10 @@ import CompanyDetailPage from './companies/CompanyDetailPage';
 import CompanyForm from './companies/CompanyForm';
 import ContactsListPage from './contacts/ContactsListPage';
 import ContactForm from './contacts/ContactForm';
+import DealBoard from './deals/DealBoard';
+import DealDetailPage from './deals/DealDetailPage';
+import DealForm from './deals/DealForm';
+import DealsListPage from './deals/DealsListPage';
 import FollowupsListPage from './followups/FollowupsListPage';
 import LeadsListPage from './leads/LeadsListPage';
 import FormsListPage from './forms/FormsListPage';
@@ -41,6 +45,7 @@ function AppNavbar() {
                 <Nav.Link as={Link} to="/companies">Companies</Nav.Link>
                 <Nav.Link as={Link} to="/contacts">Contacts</Nav.Link>
                 <Nav.Link as={Link} to="/leads">Leads</Nav.Link>
+                <Nav.Link as={Link} to="/deals">Deals</Nav.Link>
                 <Nav.Link as={Link} to="/followups">Followups</Nav.Link>
                 <Nav.Link as={Link} to="/forms">Forms</Nav.Link>
                 {canManageTenantUsers && (
@@ -100,6 +105,13 @@ export default function App() {
           <Route path="/followups" element={<ProtectedRoute><FollowupsListPage /></ProtectedRoute>} />
 
           <Route path="/leads" element={<ProtectedRoute><LeadsListPage /></ProtectedRoute>} />
+
+          <Route path="/deals" element={<ProtectedRoute><DealBoard /></ProtectedRoute>} />
+          <Route path="/deals/list" element={<ProtectedRoute><DealsListPage /></ProtectedRoute>} />
+          <Route path="/deals/archived" element={<ProtectedRoute><DealsListPage archived /></ProtectedRoute>} />
+          <Route path="/deals/new" element={<ProtectedRoute><DealForm /></ProtectedRoute>} />
+          <Route path="/deals/:id" element={<ProtectedRoute><DealDetailPage /></ProtectedRoute>} />
+          <Route path="/deals/:id/edit" element={<ProtectedRoute><DealForm /></ProtectedRoute>} />
 
           <Route path="/forms" element={<ProtectedRoute><FormsListPage /></ProtectedRoute>} />
           <Route path="/forms/:id" element={<ProtectedRoute><FormDetailPage /></ProtectedRoute>} />

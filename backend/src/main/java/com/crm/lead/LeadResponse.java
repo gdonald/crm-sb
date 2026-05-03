@@ -11,6 +11,7 @@ public record LeadResponse(
     String companyName,
     String phone,
     String email,
+    boolean converted,
     Instant createdAt,
     Instant updatedAt
 ) {
@@ -28,6 +29,7 @@ public record LeadResponse(
             l.getCompanyName(),
             l.getPhone(),
             l.getEmail(),
+            LeadService.STATUS_CONVERTED.equals(statusName),
             l.getCreatedAt(),
             l.getUpdatedAt()
         );

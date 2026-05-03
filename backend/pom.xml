@@ -191,6 +191,14 @@
 						<exclude>com/crm/user/UserResponse.class</exclude>
 						<exclude>com/crm/user/UserUpdateRequest.class</exclude>
 						<exclude>com/crm/userrole/UserRole.class</exclude>
+						<exclude>com/crm/deal/Deal.class</exclude>
+						<exclude>com/crm/deal/DealContact.class</exclude>
+						<exclude>com/crm/deal/DealCreateRequest.class</exclude>
+						<exclude>com/crm/deal/DealUpdateRequest.class</exclude>
+						<exclude>com/crm/deal/DealMoveRequest.class</exclude>
+						<exclude>com/crm/deal/DealResponse.class</exclude>
+						<exclude>com/crm/dealstage/DealStage.class</exclude>
+						<exclude>com/crm/dealstage/DealStageResponse.class</exclude>
 					</excludes>
 				</configuration>
 				<executions>

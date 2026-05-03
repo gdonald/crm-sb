@@ -9,6 +9,8 @@ import { signup } from './api';
 
 const schema = z.object({
   tenantName: z.string().min(1, 'Company is required'),
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
   email: z.email('Enter a valid email'),
   password: z.string().min(8, 'At least 8 characters'),
 });
@@ -21,7 +23,7 @@ export default function SignupPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<SignupValues>({
     resolver: zodResolver(schema),
-    defaultValues: { tenantName: '', email: '', password: '' },
+    defaultValues: { tenantName: '', firstName: '', lastName: '', email: '', password: '' },
   });
 
   async function onSubmit(values: SignupValues) {
@@ -54,6 +56,24 @@ export default function SignupPage() {
                   />
                   <Form.Control.Feedback type="invalid">{errors.tenantName?.message}</Form.Control.Feedback>
                 </Form.Group>
+                <Row>
+                  <Form.Group as={Col} sm={6} className="mb-3" controlId="signup-first-name">
+                    <Form.Label>First name</Form.Label>
+                    <Form.Control
+                      isInvalid={!!errors.firstName}
+                      {...register('firstName')}
+                    />
+                    <Form.Control.Feedback type="invalid">{errors.firstName?.message}</Form.Control.Feedback>
+                  </Form.Group>
+                  <Form.Group as={Col} sm={6} className="mb-3" controlId="signup-last-name">
+                    <Form.Label>Last name</Form.Label>
+                    <Form.Control
+                      isInvalid={!!errors.lastName}
+                      {...register('lastName')}
+                    />
+                    <Form.Control.Feedback type="invalid">{errors.lastName?.message}</Form.Control.Feedback>
+                  </Form.Group>
+                </Row>
                 <Form.Group className="mb-3" controlId="signup-email">
                   <Form.Label>Email</Form.Label>
                   <Form.Control

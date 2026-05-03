@@ -4,6 +4,8 @@ export interface Session {
   userId: number;
   tenantId: number;
   email: string;
+  firstName: string;
+  lastName: string;
   roles: string[];
 }
 

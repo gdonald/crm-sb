@@ -7,6 +7,8 @@ public record UserResponse(
     Long tenantId,
     String tenantName,
     String email,
+    String firstName,
+    String lastName,
     Instant createdAt,
     Instant updatedAt
 ) {
@@ -16,6 +18,8 @@ public record UserResponse(
             u.getTenantId(),
             tenantName,
             u.getEmail(),
+            u.getFirstName(),
+            u.getLastName(),
             u.getCreatedAt(),
             u.getUpdatedAt()
         );

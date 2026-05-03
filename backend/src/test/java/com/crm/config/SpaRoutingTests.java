@@ -17,7 +17,7 @@ class SpaRoutingTests extends IntegrationTestBase {
     private String authedToken() throws Exception {
         var result = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                    {"tenantName":"Spa Co","email":"spa@test.test","password":"hunter2hunter2"}
+                    {"tenantName":"Spa Co","email":"spa@test.test","password":"hunter2hunter2","firstName":"Spa","lastName":"Tester"}
                     """))
             .andExpect(status().isOk())
             .andReturn();

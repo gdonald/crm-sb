@@ -7,6 +7,8 @@ import java.time.Instant;
 public record TenantUserResponse(
     Long id,
     String email,
+    String firstName,
+    String lastName,
     Instant createdAt,
     Instant updatedAt
 ) {
@@ -14,6 +16,8 @@ public record TenantUserResponse(
         return new TenantUserResponse(
             u.getId(),
             u.getEmail(),
+            u.getFirstName(),
+            u.getLastName(),
             u.getCreatedAt(),
             u.getUpdatedAt()
         );

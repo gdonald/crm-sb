@@ -6,5 +6,7 @@ import jakarta.validation.constraints.Size;
 
 public record TenantUserCreateRequest(
     @NotBlank @Email @Size(max = 255) String email,
-    @NotBlank @Size(min = 8, max = 255) String password
+    @NotBlank @Size(min = 8, max = 255) String password,
+    @NotBlank @Size(max = 255) String firstName,
+    @NotBlank @Size(max = 255) String lastName
 ) {}

@@ -10,16 +10,17 @@ const fetchMock = vi.fn();
 
 const currentSession = {
   token: 't', expiresAt: new Date(Date.now() + 60_000).toISOString(),
-  userId: 1, tenantId: 1, email: 'me@x.test', roles: ['Admin'],
+  userId: 1, tenantId: 1, email: 'me@x.test', firstName: 'Me', lastName: 'X', roles: ['Admin'],
 };
 
 function pagedTenantUsers(
-  content: { id: number; email: string }[],
+  content: { id: number; email: string; firstName?: string; lastName?: string }[],
   opts: { number?: number; totalPages?: number; totalElements?: number } = {},
 ) {
   return jsonResponse(200, {
     content: content.map((u) => ({
       id: u.id, email: u.email,
+      firstName: u.firstName ?? 'Test', lastName: u.lastName ?? 'User',
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
     })),
     page: {
@@ -258,16 +259,18 @@ describe('UsersListPage (tenant)', () => {
     fetchMock
       .mockResolvedValueOnce(pagedTenantUsers([]))
       .mockResolvedValueOnce(jsonResponse(201, {
-        id: 2, email: 'new@x.test',
+        id: 2, email: 'new@x.test', firstName: 'Newt', lastName: 'Tester',
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
       }))
-      .mockResolvedValueOnce(pagedTenantUsers([{ id: 2, email: 'new@x.test' }]));
+      .mockResolvedValueOnce(pagedTenantUsers([{ id: 2, email: 'new@x.test', firstName: 'Newt', lastName: 'Tester' }]));
     renderList();
     await screen.findByText(/no users yet/i);
 
     fireEvent.click(screen.getByRole('button', { name: /^new$/i }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/new user/i)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/^first name$/i), { target: { value: 'Newt' } });
+    fireEvent.change(within(dialog).getByLabelText(/^last name$/i), { target: { value: 'Tester' } });
     fireEvent.change(within(dialog).getByLabelText(/^email$/i), { target: { value: 'new@x.test' } });
     fireEvent.change(within(dialog).getByLabelText(/^password$/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.change(within(dialog).getByLabelText(/^confirm password$/i), { target: { value: 'hunter2hunter2' } });
@@ -279,6 +282,7 @@ describe('UsersListPage (tenant)', () => {
     expect(post).toBeDefined();
     expect(JSON.parse(post![1].body as string)).toEqual({
       email: 'new@x.test', password: 'hunter2hunter2',
+      firstName: 'Newt', lastName: 'Tester',
     });
     expect(await screen.findByText('new@x.test')).toBeInTheDocument();
   });
@@ -301,12 +305,12 @@ describe('UsersListPage (tenant)', () => {
 
   it('opens an edit modal pre-filled with the row email and updates via PUT', async () => {
     fetchMock
-      .mockResolvedValueOnce(pagedTenantUsers([{ id: 5, email: 'old@x.test' }]))
+      .mockResolvedValueOnce(pagedTenantUsers([{ id: 5, email: 'old@x.test', firstName: 'Old', lastName: 'Tester' }]))
       .mockResolvedValueOnce(jsonResponse(200, {
-        id: 5, email: 'new@x.test',
+        id: 5, email: 'new@x.test', firstName: 'Old', lastName: 'Tester',
         createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z',
       }))
-      .mockResolvedValueOnce(pagedTenantUsers([{ id: 5, email: 'new@x.test' }]));
+      .mockResolvedValueOnce(pagedTenantUsers([{ id: 5, email: 'new@x.test', firstName: 'Old', lastName: 'Tester' }]));
     renderList();
     await screen.findByText('old@x.test');
 
@@ -323,7 +327,7 @@ describe('UsersListPage (tenant)', () => {
       String(url) === '/api/v1/tenant/users/5' && init?.method === 'PUT');
     expect(put).toBeDefined();
     const body = JSON.parse(put![1].body as string);
-    expect(body).toEqual({ email: 'new@x.test' });
+    expect(body).toEqual({ email: 'new@x.test', firstName: 'Old', lastName: 'Tester' });
     await waitFor(() => expect(screen.getByRole('cell', { name: 'new@x.test' })).toBeInTheDocument());
   });
 
@@ -348,7 +352,7 @@ describe('UsersListPage (tenant)', () => {
     const put = fetchMock.mock.calls.find(([url, init]) =>
       String(url) === '/api/v1/tenant/users/5' && init?.method === 'PUT');
     const body = JSON.parse(put![1].body as string);
-    expect(body).toEqual({ email: 'a@x.test', password: 'newpassword123' });
+    expect(body).toEqual({ email: 'a@x.test', firstName: 'Test', lastName: 'User', password: 'newpassword123' });
   });
 
   it('blocks edit when the new password is too short', async () => {
@@ -404,6 +408,8 @@ describe('UsersListPage (tenant)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^new$/i }));
     const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/^first name$/i), { target: { value: 'A' } });
+    fireEvent.change(within(dialog).getByLabelText(/^last name$/i), { target: { value: 'B' } });
     fireEvent.change(within(dialog).getByLabelText(/^email$/i), { target: { value: 'a@x.test' } });
     fireEvent.change(within(dialog).getByLabelText(/^password$/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.change(within(dialog).getByLabelText(/^confirm password$/i), { target: { value: 'hunter2hunter2' } });
@@ -421,6 +427,8 @@ describe('UsersListPage (tenant)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^new$/i }));
     const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/^first name$/i), { target: { value: 'A' } });
+    fireEvent.change(within(dialog).getByLabelText(/^last name$/i), { target: { value: 'B' } });
     fireEvent.change(within(dialog).getByLabelText(/^email$/i), { target: { value: 'a@x.test' } });
     fireEvent.change(within(dialog).getByLabelText(/^password$/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.change(within(dialog).getByLabelText(/^confirm password$/i), { target: { value: 'hunter2hunter2' } });

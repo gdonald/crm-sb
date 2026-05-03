@@ -18,7 +18,7 @@ function noContent(): Response { return new Response(null, { status: 204 }); }
 function rawLead(overrides: Partial<{
   id: number; leadStatusId: number; leadStatusName: string | null;
   firstName: string | null; lastName: string; companyName: string | null;
-  phone: string | null; email: string | null;
+  phone: string | null; email: string | null; converted: boolean;
 }> = {}) {
   return {
     id: overrides.id ?? 1,
@@ -29,6 +29,7 @@ function rawLead(overrides: Partial<{
     companyName: overrides.companyName === undefined ? 'Acme' : overrides.companyName,
     phone: overrides.phone === undefined ? '555-1212' : overrides.phone,
     email: overrides.email === undefined ? 'ada@example.test' : overrides.email,
+    converted: overrides.converted ?? false,
     createdAt: '2026-05-01T00:00:00Z',
     updatedAt: '2026-05-01T00:00:00Z',
   };
@@ -113,6 +114,12 @@ describe('leads API client', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/leads/1/convert');
     expect(fetchMock.mock.calls[0][1].method).toBe('POST');
     expect(result).toEqual({ leadId: 1, companyId: 2, contactId: 3 });
+  });
+
+  it('getLead exposes the converted flag', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, rawLead({ converted: true, leadStatusName: 'converted' })));
+    const l = await getLead(1);
+    expect(l.converted).toBe(true);
   });
 
   it('listLeadStatuses hits /api/v1/lead-statuses', async () => {

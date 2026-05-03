@@ -40,7 +40,7 @@ class UserCrudTests extends IntegrationTestBase {
         MvcResult created = mvc.perform(authed(post("/api/v1/users"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"alpha@crud.test","password":"hunter2hunter2"}
+                    {"tenantId":%d,"email":"alpha@crud.test","password":"hunter2hunter2","firstName":"Alpha","lastName":"Crud"}
                     """.formatted(tenantId)))
             .andExpect(status().isCreated())
             .andExpect(header().string("Location", startsWith("/api/v1/users/")))
@@ -48,6 +48,8 @@ class UserCrudTests extends IntegrationTestBase {
             .andExpect(jsonPath("$.tenantId").value(tenantId))
             .andExpect(jsonPath("$.tenantName").value(tenantName))
             .andExpect(jsonPath("$.email").value("alpha@crud.test"))
+            .andExpect(jsonPath("$.firstName").value("Alpha"))
+            .andExpect(jsonPath("$.lastName").value("Crud"))
             .andReturn();
         long id = json.readTree(created.getResponse().getContentAsString()).get("id").asLong();
         String originalHash = users.findById(id).orElseThrow().getPasswordHash();
@@ -65,10 +67,12 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/users/" + id), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"alpha2@crud.test","password":"newpassword123"}
+                    {"tenantId":%d,"email":"alpha2@crud.test","password":"newpassword123","firstName":"Alpha2","lastName":"Crud2"}
                     """.formatted(tenantId)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.email").value("alpha2@crud.test"));
+            .andExpect(jsonPath("$.email").value("alpha2@crud.test"))
+            .andExpect(jsonPath("$.firstName").value("Alpha2"))
+            .andExpect(jsonPath("$.lastName").value("Crud2"));
         String updatedHash = users.findById(id).orElseThrow().getPasswordHash();
         assertThat(updatedHash).isNotEqualTo(originalHash);
         assertThat(passwords.matches("newpassword123", updatedHash)).isTrue();
@@ -151,7 +155,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(post("/api/v1/users"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"%s","password":"hunter2hunter2"}
+                    {"tenantId":%d,"email":"%s","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId, email)))
             .andExpect(status().isConflict());
     }
@@ -170,7 +174,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/users/" + bId), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"%s","password":""}
+                    {"tenantId":%d,"email":"%s","password":"","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId, emailA)))
             .andExpect(status().isConflict());
     }
@@ -188,7 +192,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/users/" + id), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"%s","password":""}
+                    {"tenantId":%d,"email":"%s","password":"","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId, email)))
             .andExpect(status().isOk());
         assertThat(users.findById(id).orElseThrow().getPasswordHash()).isEqualTo(originalHash);
@@ -200,7 +204,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(post("/api/v1/users"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":999999,"email":"ghost@x.test","password":"hunter2hunter2"}
+                    {"tenantId":999999,"email":"ghost@x.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """))
             .andExpect(status().isBadRequest());
     }
@@ -217,7 +221,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/users/" + id), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":999999,"email":"new@x.test","password":""}
+                    {"tenantId":999999,"email":"new@x.test","password":"","firstName":"Test","lastName":"User"}
                     """))
             .andExpect(status().isBadRequest());
     }
@@ -235,7 +239,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/users/" + id), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"%s"}
+                    {"tenantId":%d,"email":"%s","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId, email)))
             .andExpect(status().isOk());
         assertThat(users.findById(id).orElseThrow().getPasswordHash()).isEqualTo(originalHash);
@@ -253,7 +257,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/users/" + id), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"new-shortpw@x.test","password":"abc"}
+                    {"tenantId":%d,"email":"new-shortpw@x.test","password":"abc","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId)))
             .andExpect(status().isBadRequest());
     }
@@ -272,7 +276,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(put("/api/v1/users/999999"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"nope@x.test","password":""}
+                    {"tenantId":%d,"email":"nope@x.test","password":"","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId)))
             .andExpect(status().isNotFound());
     }
@@ -289,7 +293,7 @@ class UserCrudTests extends IntegrationTestBase {
         MvcResult signup = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantName":"Self Co %s","email":"self-%s@x.test","password":"hunter2hunter2"}
+                    {"tenantName":"Self Co %s","email":"self-%s@x.test","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """.formatted(UUID.randomUUID(), UUID.randomUUID())))
             .andExpect(status().isOk())
             .andReturn();
@@ -318,7 +322,7 @@ class UserCrudTests extends IntegrationTestBase {
         mvc.perform(authed(post("/api/v1/users"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"","password":"hunter2hunter2"}
+                    {"tenantId":%d,"email":"","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId)))
             .andExpect(status().isBadRequest());
     }
@@ -327,7 +331,7 @@ class UserCrudTests extends IntegrationTestBase {
         String tenant = "Tenant-" + UUID.randomUUID();
         String email = "user-" + UUID.randomUUID() + "@x.test";
         String body = """
-            {"tenantName":"%s","email":"%s","password":"hunter2hunter2"}
+            {"tenantName":"%s","email":"%s","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """.formatted(tenant, email);
         MvcResult res = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -341,7 +345,7 @@ class UserCrudTests extends IntegrationTestBase {
         return mvc.perform(authed(post("/api/v1/users"), token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                    {"tenantId":%d,"email":"%s","password":"hunter2hunter2"}
+                    {"tenantId":%d,"email":"%s","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
                     """.formatted(tenantId, email)))
             .andExpect(status().isCreated())
             .andReturn();

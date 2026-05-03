@@ -36,6 +36,9 @@ public class Contact {
     @JoinColumn(name = "company_id", insertable = false, updatable = false)
     private Company company;
 
+    @Column(name = "lead_id")
+    private Long leadId;
+
     @Column(name = "first_name", nullable = false)
     private String firstName;
 
@@ -64,6 +67,7 @@ public class Contact {
     public Long getId() { return id; }
     public Long getTenantId() { return tenantId; }
     public Long getCompanyId() { return companyId; }
+    public Long getLeadId() { return leadId; }
     public String getFirstName() { return firstName; }
     public String getLastName() { return lastName; }
     public String getEmail() { return email; }
@@ -71,6 +75,7 @@ public class Contact {
     public Instant getUpdatedAt() { return updatedAt; }
 
     public void setCompanyId(Long companyId) { this.companyId = companyId; }
+    public void setLeadId(Long leadId) { this.leadId = leadId; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setEmail(String email) { this.email = email; }

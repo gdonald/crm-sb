@@ -1,5 +1,6 @@
 package com.crm.auth;
 
+import com.crm.dealstage.DealStageSeeder;
 import com.crm.leadstatus.LeadStatusSeeder;
 import com.crm.role.Role;
 import com.crm.role.RoleRepository;
@@ -28,6 +29,7 @@ public class AuthService {
     private final RoleRepository roles;
     private final UserRoleRepository userRoles;
     private final LeadStatusSeeder leadStatusSeeder;
+    private final DealStageSeeder dealStageSeeder;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwt;
 
@@ -37,6 +39,7 @@ public class AuthService {
         RoleRepository roles,
         UserRoleRepository userRoles,
         LeadStatusSeeder leadStatusSeeder,
+        DealStageSeeder dealStageSeeder,
         PasswordEncoder passwordEncoder,
         JwtService jwt
     ) {
@@ -45,6 +48,7 @@ public class AuthService {
         this.roles = roles;
         this.userRoles = userRoles;
         this.leadStatusSeeder = leadStatusSeeder;
+        this.dealStageSeeder = dealStageSeeder;
         this.passwordEncoder = passwordEncoder;
         this.jwt = jwt;
     }
@@ -60,10 +64,13 @@ public class AuthService {
         }
         Tenant tenant = tenants.save(new Tenant(req.tenantName()));
         leadStatusSeeder.seedDefaults(tenant.getId());
+        dealStageSeeder.seedDefaults(tenant.getId());
         User user = users.save(new User(
             tenant.getId(),
             email,
-            passwordEncoder.encode(req.password())
+            passwordEncoder.encode(req.password()),
+            req.firstName(),
+            req.lastName()
         ));
         return toResponse(user, tenant);
     }
@@ -88,6 +95,8 @@ public class AuthService {
             user.getId(),
             tenant.getId(),
             user.getEmail(),
+            user.getFirstName(),
+            user.getLastName(),
             roleNames
         );
     }

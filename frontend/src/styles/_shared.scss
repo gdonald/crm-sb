@@ -21,6 +21,34 @@ body * {
   text-shadow: 0 1px 1px $shadow-color;
 }
 
+.btn-close,
+.rbt-close,
+.rbt-close * {
+  text-shadow: none;
+}
+
+// react-bootstrap-typeahead's ClearButton renders both a Bootstrap 5 .btn-close
+// (SVG background) AND a textual "×" span, which doubles up. Hide the text and
+// vertically center the smaller-sized button inside the typeahead aux container.
+.rbt-aux {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rbt-aux .rbt-close {
+  font-size: 0.75rem;
+  width: 0.75em;
+  height: 0.75em;
+  padding: 0.25em;
+  margin: 0;
+  background-size: 0.75em;
+
+  .rbt-close-content,
+  .sr-only {
+    display: none !important;
+  }
+}
+
 button,
 .btn {
   box-shadow: 0 1px 2px $shadow-color;
@@ -34,7 +62,8 @@ button,
   }
 }
 
-.btn-link {
+.btn-link,
+.btn-close {
   &,
   &:hover,
   &:active {

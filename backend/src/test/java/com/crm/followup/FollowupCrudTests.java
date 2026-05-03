@@ -309,7 +309,7 @@ class FollowupCrudTests extends IntegrationTestBase {
         String tenant = "Tenant-" + UUID.randomUUID();
         String email = "user-" + UUID.randomUUID() + "@x.test";
         String body = """
-            {"tenantName":"%s","email":"%s","password":"hunter2hunter2"}
+            {"tenantName":"%s","email":"%s","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """.formatted(tenant, email);
         MvcResult res = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body))

@@ -1,6 +1,7 @@
 package com.crm.lead;
 
 import com.crm.IntegrationTestBase;
+import com.crm.contact.ContactRepository;
 import com.crm.leadstatus.LeadStatusRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ class LeadCrudTests extends IntegrationTestBase {
 
     @Autowired LeadStatusRepository leadStatuses;
     @Autowired LeadRepository leadRepo;
+    @Autowired ContactRepository contactRepo;
 
     @Test
     void createListGetUpdateDelete_roundTrip() throws Exception {
@@ -398,6 +400,48 @@ class LeadCrudTests extends IntegrationTestBase {
     }
 
     @Test
+    void deleteRejectsLeadConvertedToContact() throws Exception {
+        Session s = signupSession();
+        long lid = createLeadFull(s.token, "Ada", "Lovelace", "Acme", "ada@example.test", null, null);
+        mvc.perform(authed(post("/api/v1/leads/" + lid + "/convert"), s.token))
+            .andExpect(status().isOk());
+
+        mvc.perform(authed(delete("/api/v1/leads/" + lid), s.token))
+            .andExpect(status().isConflict());
+
+        mvc.perform(authed(get("/api/v1/leads/" + lid), s.token))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void convertedFlagIsExposedInListAndGet() throws Exception {
+        Session s = signupSession();
+        long lid = createLeadFull(s.token, "Ada", "Lovelace", "Acme", "ada@example.test", null, null);
+
+        mvc.perform(authed(get("/api/v1/leads/" + lid), s.token))
+            .andExpect(jsonPath("$.converted").value(false));
+
+        mvc.perform(authed(post("/api/v1/leads/" + lid + "/convert"), s.token))
+            .andExpect(status().isOk());
+
+        mvc.perform(authed(get("/api/v1/leads/" + lid), s.token))
+            .andExpect(jsonPath("$.converted").value(true));
+    }
+
+    @Test
+    void convertedContactCarriesLeadIdBackReference() throws Exception {
+        Session s = signupSession();
+        long lid = createLeadFull(s.token, "Ada", "Lovelace", "Acme", "ada@example.test", null, null);
+        MvcResult res = mvc.perform(authed(post("/api/v1/leads/" + lid + "/convert"), s.token))
+            .andExpect(status().isOk())
+            .andReturn();
+        long contactId = json.readTree(res.getResponse().getContentAsString()).get("contactId").asLong();
+
+        com.crm.contact.Contact contact = contactRepo.findById(contactId).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals(lid, contact.getLeadId());
+    }
+
+    @Test
     void convertCannotReachAcrossTenants() throws Exception {
         Session a = signupSession();
         Session b = signupSession();
@@ -413,7 +457,7 @@ class LeadCrudTests extends IntegrationTestBase {
         String tenant = "Tenant-" + UUID.randomUUID();
         String email = "user-" + UUID.randomUUID() + "@x.test";
         String body = """
-            {"tenantName":"%s","email":"%s","password":"hunter2hunter2"}
+            {"tenantName":"%s","email":"%s","password":"hunter2hunter2","firstName":"Test","lastName":"User"}
             """.formatted(tenant, email);
         MvcResult res = mvc.perform(post("/api/v1/auth/signup")
                 .contentType(MediaType.APPLICATION_JSON).content(body))

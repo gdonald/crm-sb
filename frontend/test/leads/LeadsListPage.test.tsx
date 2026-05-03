@@ -16,6 +16,7 @@ interface RowInput {
   phone?: string | null;
   leadStatusId?: number;
   leadStatusName?: string | null;
+  converted?: boolean;
 }
 
 function pagedLeads(content: RowInput[], opts: { number?: number; totalPages?: number; totalElements?: number } = {}) {
@@ -29,6 +30,7 @@ function pagedLeads(content: RowInput[], opts: { number?: number; totalPages?: n
       companyName: c.companyName === undefined ? 'Acme' : c.companyName,
       phone: c.phone === undefined ? '555-1212' : c.phone,
       email: c.email === undefined ? 'ada@example.test' : c.email,
+      converted: c.converted ?? c.leadStatusName === 'converted',
       createdAt: '2026-05-01T00:00:00Z',
       updatedAt: '2026-05-01T00:00:00Z',
     })),
@@ -623,6 +625,23 @@ describe('LeadsListPage', () => {
     expect(within(dialog).getByText(/company name is required/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/first name is required/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /^convert$/i })).toBeDisabled();
+  });
+
+  it('disables Delete button on converted leads with explanatory tooltip', async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url.startsWith('/api/v1/leads?')) {
+        return Promise.resolve(pagedLeads([
+          { id: 9, firstName: 'Ada', lastName: 'Lovelace', leadStatusId: 5, leadStatusName: 'converted', converted: true },
+        ]));
+      }
+      if (url.startsWith('/api/v1/lead-statuses')) return Promise.resolve(leadStatuses());
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    renderList();
+    await screen.findByRole('cell', { name: 'Ada Lovelace' });
+    const deleteBtn = screen.getByRole('button', { name: /^delete$/i });
+    expect(deleteBtn).toBeDisabled();
+    expect(deleteBtn).toHaveAttribute('title', expect.stringMatching(/converted/i));
   });
 
   it('disables Convert button on already-converted leads in the row', async () => {

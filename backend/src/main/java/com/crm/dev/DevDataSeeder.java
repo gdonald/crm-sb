@@ -4,6 +4,12 @@ import com.crm.company.Company;
 import com.crm.company.CompanyRepository;
 import com.crm.contact.Contact;
 import com.crm.contact.ContactRepository;
+import com.crm.deal.Deal;
+import com.crm.deal.DealContact;
+import com.crm.deal.DealContactRepository;
+import com.crm.deal.DealRepository;
+import com.crm.dealstage.DealStage;
+import com.crm.dealstage.DealStageRepository;
 import com.crm.field.Field;
 import com.crm.field.FieldRepository;
 import com.crm.fieldtype.FieldType;
@@ -111,6 +117,7 @@ class DevDataSeeder implements CommandLineRunner {
 
     static final int FOLLOWUP_COUNT = 100;
     static final int LEAD_COUNT = 30;
+    static final int DEAL_COUNT = 25;
 
     private final TenantRepository tenants;
     private final UserRepository users;
@@ -121,6 +128,10 @@ class DevDataSeeder implements CommandLineRunner {
     private final FollowupRepository followups;
     private final LeadStatusRepository leadStatuses;
     private final LeadStatusSeeder leadStatusSeeder;
+    private final com.crm.dealstage.DealStageSeeder dealStageSeeder;
+    private final DealStageRepository dealStages;
+    private final DealRepository deals;
+    private final DealContactRepository dealContacts;
     private final LeadRepository leads;
     private final RoleRepository roles;
     private final UserRoleRepository userRoles;
@@ -145,6 +156,10 @@ class DevDataSeeder implements CommandLineRunner {
         FollowupRepository followups,
         LeadStatusRepository leadStatuses,
         LeadStatusSeeder leadStatusSeeder,
+        com.crm.dealstage.DealStageSeeder dealStageSeeder,
+        DealStageRepository dealStages,
+        DealRepository deals,
+        DealContactRepository dealContacts,
         LeadRepository leads,
         RoleRepository roles,
         UserRoleRepository userRoles,
@@ -168,6 +183,10 @@ class DevDataSeeder implements CommandLineRunner {
         this.followups = followups;
         this.leadStatuses = leadStatuses;
         this.leadStatusSeeder = leadStatusSeeder;
+        this.dealStageSeeder = dealStageSeeder;
+        this.dealStages = dealStages;
+        this.deals = deals;
+        this.dealContacts = dealContacts;
         this.leads = leads;
         this.roles = roles;
         this.userRoles = userRoles;
@@ -208,9 +227,10 @@ class DevDataSeeder implements CommandLineRunner {
 
         Tenant t = tenants.save(new Tenant(TENANT_NAME));
         leadStatusSeeder.seedDefaults(t.getId());
-        User demo = users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD)));
+        dealStageSeeder.seedDefaults(t.getId());
+        User demo = users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD), "Demo", "User"));
 
-        User owner = users.save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD)));
+        User owner = users.save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD), "Owner", "Account"));
         userRoles.save(new UserRole(t.getId(), owner.getId(), adminRole.getId()));
 
         Faker faker = new Faker(Locale.ENGLISH, new Random(FAKER_SEED));
@@ -223,6 +243,7 @@ class DevDataSeeder implements CommandLineRunner {
             if (seen.add(name)) {
                 Tenant extra = tenants.save(new Tenant(name));
                 leadStatusSeeder.seedDefaults(extra.getId());
+                dealStageSeeder.seedDefaults(extra.getId());
                 extraTenantList.add(extra);
             }
         }
@@ -232,16 +253,20 @@ class DevDataSeeder implements CommandLineRunner {
         String passwordHash = passwordEncoder.encode(EXTRA_USER_PASSWORD);
         while (extraUsers < EXTRA_USER_COUNT) {
             Tenant tenant = extraTenantList.get(faker.number().numberBetween(0, extraTenantList.size()));
-            String email = faker.name().firstName().toLowerCase(Locale.ROOT) + "@example.test";
+            String firstName = faker.name().firstName();
+            String lastName = faker.name().lastName();
+            String email = firstName.toLowerCase(Locale.ROOT) + "@example.test";
             if (seenEmails.add(email)) {
-                users.save(new User(tenant.getId(), email, passwordHash));
+                users.save(new User(tenant.getId(), email, passwordHash, firstName, lastName));
                 extraUsers++;
             }
         }
 
+        List<Company> companyBatch = new ArrayList<>();
         List<Contact> contactBatch = new ArrayList<>();
         for (int i = 0; i < COMPANY_COUNT; i++) {
             Company c = companies.save(new Company(t.getId(), faker.company().name()));
+            companyBatch.add(c);
             int n = faker.number().numberBetween(MIN_CONTACTS_PER_COMPANY, MAX_CONTACTS_PER_COMPANY + 1);
             for (int j = 0; j < n; j++) {
                 String first = faker.name().firstName();
@@ -262,10 +287,53 @@ class DevDataSeeder implements CommandLineRunner {
 
         seedLeads(t.getId(), faker);
 
+        seedDeals(t.getId(), List.of(demo.getId(), owner.getId()), companyBatch, contactBatch, faker);
+
         log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
         log.info("seeded admin user {} / {} for tenant '{}'", OWNER_EMAIL, OWNER_PASSWORD, TENANT_NAME);
         log.info("seeded {} extra tenants, {} extra users, {} companies with {} contacts (faker seed={})",
             EXTRA_TENANT_COUNT, EXTRA_USER_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
+    }
+
+    private void seedDeals(
+        Long tenantId,
+        List<Long> ownerIds,
+        List<Company> companyBatch,
+        List<Contact> contactBatch,
+        Faker faker
+    ) {
+        List<DealStage> stageRefs = dealStages.findAllByTenantId(tenantId, org.springframework.data.domain.Sort.by("position"));
+        Map<Long, List<Contact>> contactsByCompany = new HashMap<>();
+        for (Contact c : contactBatch) {
+            contactsByCompany.computeIfAbsent(c.getCompanyId(), k -> new ArrayList<>()).add(c);
+        }
+
+        Map<Long, Integer> stageCursor = new HashMap<>();
+        for (int i = 0; i < DEAL_COUNT; i++) {
+            Company company = companyBatch.get(faker.number().numberBetween(0, companyBatch.size()));
+            DealStage stage = stageRefs.get(faker.number().numberBetween(0, stageRefs.size()));
+            Long ownerId = ownerIds.get(faker.number().numberBetween(0, ownerIds.size()));
+            int position = stageCursor.getOrDefault(stage.getId(), 0);
+            stageCursor.put(stage.getId(), position + 1);
+
+            Deal d = new Deal(tenantId, company.getId(), stage.getId(), ownerId,
+                faker.commerce().productName() + " — " + company.getName());
+            d.setAmount(java.math.BigDecimal.valueOf(faker.number().numberBetween(500, 250_000)));
+            d.setExpectedCloseDate(java.time.LocalDate.now().plusDays(faker.number().numberBetween(7, 180)));
+            d.setPosition(position);
+            if (stage.isClosed() && faker.bool().bool()) {
+                d.setArchivedAt(Instant.now().minus(Duration.ofDays(faker.number().numberBetween(1, 30))));
+            }
+            Deal saved = deals.save(d);
+
+            List<Contact> companyContacts = contactsByCompany.getOrDefault(company.getId(), List.of());
+            int linkCount = Math.min(companyContacts.size(), faker.number().numberBetween(1, 3));
+            for (int j = 0; j < linkCount; j++) {
+                Contact ct = companyContacts.get(j);
+                dealContacts.save(new DealContact(tenantId, saved.getId(), ct.getId()));
+            }
+        }
+        log.info("seeded {} deals across stages for tenant {}", DEAL_COUNT, tenantId);
     }
 
     private void seedLeads(Long tenantId, Faker faker) {

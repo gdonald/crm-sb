@@ -4,6 +4,8 @@ import type { PagedModel } from '../api/client';
 export interface TenantUser {
   id: number;
   email: string;
+  firstName: string;
+  lastName: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -11,11 +13,15 @@ export interface TenantUser {
 export interface TenantUserCreateInput {
   email: string;
   password: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface TenantUserUpdateInput {
   email: string;
   password?: string;
+  firstName: string;
+  lastName: string;
 }
 
 export type SortDir = 'asc' | 'desc';

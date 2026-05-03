@@ -15,6 +15,7 @@ export interface Lead {
   companyName: string;
   phone: string;
   email: string;
+  converted: boolean;
   createdAt: string;
   updatedAt: string;
 }

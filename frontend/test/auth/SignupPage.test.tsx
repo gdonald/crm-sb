@@ -47,6 +47,8 @@ describe('SignupPage', () => {
     renderSignup();
 
     fireEvent.change(screen.getByLabelText(/^company$/i), { target: { value: 'Acme Co' } });
+    fireEvent.change(screen.getByLabelText(/^first name$/i), { target: { value: 'Ada' } });
+    fireEvent.change(screen.getByLabelText(/^last name$/i), { target: { value: 'Lovelace' } });
     fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'a@b.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
@@ -59,6 +61,8 @@ describe('SignupPage', () => {
     renderSignup();
 
     fireEvent.change(screen.getByLabelText(/^company$/i), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText(/^first name$/i), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText(/^last name$/i), { target: { value: 'Y' } });
     fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'a@b.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
@@ -71,6 +75,8 @@ describe('SignupPage', () => {
     renderSignup();
 
     fireEvent.change(screen.getByLabelText(/^company$/i), { target: { value: 'Acme' } });
+    fireEvent.change(screen.getByLabelText(/^first name$/i), { target: { value: 'Ada' } });
+    fireEvent.change(screen.getByLabelText(/^last name$/i), { target: { value: 'Lovelace' } });
     fireEvent.change(screen.getByLabelText(/^email$/i), { target: { value: 'a@b.test' } });
     fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'hunter2hunter2' } });
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));

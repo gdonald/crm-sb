@@ -33,7 +33,7 @@ class SlidingTokenFilterTests extends IntegrationTestBase {
 
     private User createUser() {
         Tenant tenant = tenantRepository.save(new Tenant("Slide Co"));
-        return userRepository.save(new User(tenant.getId(), "slide@test", "x"));
+        return userRepository.save(new User(tenant.getId(), "slide@test", "x", "Slide", "User"));
     }
 
     private String tokenWithIat(User user, Instant iat, Instant exp) {

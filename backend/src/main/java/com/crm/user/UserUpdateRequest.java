@@ -8,5 +8,7 @@ import jakarta.validation.constraints.Size;
 public record UserUpdateRequest(
     @NotNull Long tenantId,
     @NotBlank @Email @Size(max = 255) String email,
-    @Size(max = 255) String password
+    @Size(max = 255) String password,
+    @NotBlank @Size(max = 255) String firstName,
+    @NotBlank @Size(max = 255) String lastName
 ) {}

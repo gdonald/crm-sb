@@ -158,6 +158,8 @@ export default function LeadsListPage() {
                   <Button
                     size="sm"
                     variant="danger"
+                    disabled={l.converted}
+                    title={l.converted ? 'Cannot delete: lead has been converted to a contact' : undefined}
                     onClick={() => setModal({ kind: 'delete', lead: l })}
                   ><i className="bi bi-trash me-1"></i>Delete</Button>
                 </td>

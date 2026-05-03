@@ -65,7 +65,9 @@ public class UserService {
         if (repo.existsByEmail(req.email())) {
             throw new ResponseStatusException(CONFLICT, "email already taken: " + req.email());
         }
-        User u = repo.save(new User(req.tenantId(), req.email(), passwords.encode(req.password())));
+        User u = repo.save(new User(
+            req.tenantId(), req.email(), passwords.encode(req.password()),
+            req.firstName(), req.lastName()));
         return UserResponse.from(u, tenant.getName());
     }
 
@@ -79,6 +81,8 @@ public class UserService {
         }
         u.setTenantId(req.tenantId());
         u.setEmail(req.email());
+        u.setFirstName(req.firstName());
+        u.setLastName(req.lastName());
         if (req.password() != null && !req.password().isBlank()) {
             if (req.password().length() < 8) {
                 throw new ResponseStatusException(BAD_REQUEST, "password must be at least 8 characters");

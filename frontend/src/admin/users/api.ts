@@ -6,6 +6,8 @@ export interface User {
   tenantId: number;
   tenantName: string;
   email: string;
+  firstName: string;
+  lastName: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -14,12 +16,16 @@ export interface UserCreateInput {
   tenantId: number;
   email: string;
   password: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface UserUpdateInput {
   tenantId: number;
   email: string;
   password?: string;
+  firstName: string;
+  lastName: string;
 }
 
 export type SortDir = 'asc' | 'desc';

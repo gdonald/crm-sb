@@ -14,6 +14,8 @@ import type { Tenant } from '../tenants/api';
 
 const createSchema = z.object({
   tenantId: z.coerce.number().int().positive('Pick a tenant'),
+  firstName: z.string().min(1, 'First name is required').max(255),
+  lastName: z.string().min(1, 'Last name is required').max(255),
   email: z.email('Enter a valid email').max(255),
   password: z.string().min(8, 'At least 8 characters').max(255),
   passwordConfirm: z.string(),
@@ -23,6 +25,8 @@ const createSchema = z.object({
 });
 const updateSchema = z.object({
   tenantId: z.coerce.number().int().positive('Pick a tenant'),
+  firstName: z.string().min(1, 'First name is required').max(255),
+  lastName: z.string().min(1, 'Last name is required').max(255),
   email: z.email('Enter a valid email').max(255),
   password: z.string().max(255).refine(
     (v) => v === '' || v.length >= 8,
@@ -149,6 +153,7 @@ export default function UsersListPage() {
         <Table hover responsive>
           <thead>
             <tr>
+              <th>Name</th>
               <th aria-sort={sort === 'asc' ? 'ascending' : 'descending'}>
                 <button
                   type="button"
@@ -165,10 +170,11 @@ export default function UsersListPage() {
           </thead>
           <tbody>
             {users.length === 0 && (
-              <tr><td colSpan={3} className="text-center text-muted">No users yet.</td></tr>
+              <tr><td colSpan={4} className="text-center text-muted">No users yet.</td></tr>
             )}
             {users.map((u) => (
               <tr key={u.id}>
+                <td>{[u.firstName, u.lastName].filter(Boolean).join(' ')}</td>
                 <td>{u.email}</td>
                 <td>{u.tenantName}</td>
                 <td className="text-end text-nowrap">
@@ -188,7 +194,7 @@ export default function UsersListPage() {
             ))}
             {query.hasNextPage && (
               <tr ref={sentinelRef} data-testid="users-scroll-sentinel">
-                <td colSpan={3} className="text-center text-muted py-3">
+                <td colSpan={4} className="text-center text-muted py-3">
                   {query.isFetchingNextPage
                     ? <Spinner animation="border" size="sm" />
                     : 'Scroll for more…'}
@@ -248,13 +254,14 @@ function UserCreateModal({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const { register, handleSubmit, control, formState: { errors } } = useForm<CreateInput, unknown, CreateValues>({
     resolver: zodResolver(createSchema),
-    defaultValues: { tenantId: 0, email: '', password: '', passwordConfirm: '' },
+    defaultValues: { tenantId: 0, firstName: '', lastName: '', email: '', password: '', passwordConfirm: '' },
   });
   const tenant = useController({ control, name: 'tenantId' });
 
   const mutation = useMutation({
     mutationFn: (input: CreateValues) => createUser({
       tenantId: input.tenantId, email: input.email, password: input.password,
+      firstName: input.firstName, lastName: input.lastName,
     }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['users'] });
@@ -273,6 +280,18 @@ function UserCreateModal({ onClose }: { onClose: () => void }) {
         <Modal.Body>
           {mutation.isError && <Alert variant="danger">{(mutation.error as Error).message}</Alert>}
           <TenantField field={tenant.field} error={errors.tenantId} />
+          <Row>
+            <Form.Group as={Col} sm={6} className="mb-3" controlId="user-first-name">
+              <Form.Label>First name</Form.Label>
+              <Form.Control isInvalid={!!errors.firstName} {...register('firstName')} />
+              <Form.Control.Feedback type="invalid">{errors.firstName?.message}</Form.Control.Feedback>
+            </Form.Group>
+            <Form.Group as={Col} sm={6} className="mb-3" controlId="user-last-name">
+              <Form.Label>Last name</Form.Label>
+              <Form.Control isInvalid={!!errors.lastName} {...register('lastName')} />
+              <Form.Control.Feedback type="invalid">{errors.lastName?.message}</Form.Control.Feedback>
+            </Form.Group>
+          </Row>
           <Form.Group className="mb-3" controlId="user-email">
             <Form.Label>Email</Form.Label>
             <Form.Control
@@ -320,7 +339,14 @@ function UserEditModal({ user, onClose }: { user: User; onClose: () => void }) {
   const qc = useQueryClient();
   const { register, handleSubmit, control, formState: { errors } } = useForm<UpdateInput, unknown, UpdateValues>({
     resolver: zodResolver(updateSchema),
-    defaultValues: { tenantId: user.tenantId, email: user.email, password: '', passwordConfirm: '' },
+    defaultValues: {
+      tenantId: user.tenantId,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      password: '',
+      passwordConfirm: '',
+    },
   });
   const tenant = useController({ control, name: 'tenantId' });
 
@@ -328,6 +354,8 @@ function UserEditModal({ user, onClose }: { user: User; onClose: () => void }) {
     mutationFn: (input: UpdateValues) => updateUser(user.id, {
       tenantId: input.tenantId,
       email: input.email,
+      firstName: input.firstName,
+      lastName: input.lastName,
       ...(input.password ? { password: input.password } : {}),
     }),
     onSuccess: (saved) => {
@@ -348,6 +376,18 @@ function UserEditModal({ user, onClose }: { user: User; onClose: () => void }) {
         <Modal.Body>
           {mutation.isError && <Alert variant="danger">{(mutation.error as Error).message}</Alert>}
           <TenantField field={tenant.field} error={errors.tenantId} />
+          <Row>
+            <Form.Group as={Col} sm={6} className="mb-3" controlId="user-first-name">
+              <Form.Label>First name</Form.Label>
+              <Form.Control isInvalid={!!errors.firstName} {...register('firstName')} />
+              <Form.Control.Feedback type="invalid">{errors.firstName?.message}</Form.Control.Feedback>
+            </Form.Group>
+            <Form.Group as={Col} sm={6} className="mb-3" controlId="user-last-name">
+              <Form.Label>Last name</Form.Label>
+              <Form.Control isInvalid={!!errors.lastName} {...register('lastName')} />
+              <Form.Control.Feedback type="invalid">{errors.lastName?.message}</Form.Control.Feedback>
+            </Form.Group>
+          </Row>
           <Form.Group className="mb-3" controlId="user-email">
             <Form.Label>Email</Form.Label>
             <Form.Control
