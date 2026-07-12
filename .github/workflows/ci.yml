@@ -90,7 +90,7 @@ jobs:
           path: frontend/coverage
 
   package:
-    name: Package fat jar
+    name: Package jar
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
@@ -110,7 +110,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Run build.sh (frontend → static folder → fat jar)
+      - name: Run build.sh (frontend → static folder → jar)
         run: bin/build.sh
 
       - name: Verify the jar contains both SPA bundles
@@ -118,7 +118,7 @@ jobs:
           jar=$(ls -1 backend/target/crm-*.jar | grep -v original | head -n1)
           unzip -l "$jar" | grep -E "BOOT-INF/classes/static/(index|admin)\.html" || { echo "missing SPA HTML in jar"; exit 1; }
 
-      - name: Upload fat jar
+      - name: Upload jar
         uses: actions/upload-artifact@v7
         with:
           name: crm-jar
