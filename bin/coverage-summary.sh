@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Prints coverage from the most recent backend JaCoCo run (CSV) and the most
-# recent frontend Vitest+v8 run (JSON summary). Run ./test.sh first to refresh.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 echo "==> Backend (JaCoCo)"
 if [ ! -f backend/target/site/jacoco/jacoco.csv ]; then
-  echo "    no report at backend/target/site/jacoco/jacoco.csv — run ./test.sh"
+  echo "    no report at backend/target/site/jacoco/jacoco.csv — run bin/test.sh"
 else
   python3 - <<'PY'
 import csv
@@ -41,7 +39,7 @@ fi
 echo
 echo "==> Frontend (V8)"
 if [ ! -f frontend/coverage/coverage-summary.json ]; then
-  echo "    no JSON summary; raw text report from last run was printed by ./test.sh"
+  echo "    no JSON summary; raw text report from last run was printed by bin/test.sh"
 else
   python3 - <<'PY'
 import json
@@ -56,7 +54,7 @@ print(f"    {'-'*72}")
 for path, m in sorted(data.items()):
     if path == 'total':
         continue
-    short = path.replace('/Users/gd/workspace/java/crm-sb/frontend/', '')
+    short = path.split('/frontend/', 1)[-1]
     full = all(m[k]['pct'] == 100 for k in ('statements','branches','functions','lines'))
     if full:
         continue

@@ -22,7 +22,6 @@
 # JVM crash logs
 hs_err_pid*
 replay_pid*
-!ROADMAP.md
 
 # Maven
 target/

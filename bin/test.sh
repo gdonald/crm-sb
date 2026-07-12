@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# Runs backend (Maven + JaCoCo coverage) and frontend (Vitest + V8 coverage) test suites.
-# Backend tests connect to your local Postgres (5432) and use a dedicated `crm_test` database.
-# Override host/user/password via TEST_DATABASE_URL / TEST_DATABASE_USERNAME / TEST_DATABASE_PASSWORD.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 if [ -z "${JAVA_HOME:-}" ] && [ -d /opt/homebrew/opt/openjdk@25 ]; then
   export JAVA_HOME=/opt/homebrew/opt/openjdk@25

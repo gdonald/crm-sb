@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Starts the Spring Boot backend and the Vite frontend dev server against
-# your local Postgres on 5432. Ctrl+C stops both.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 if [ -z "${JAVA_HOME:-}" ] && [ -d /opt/homebrew/opt/openjdk@25 ]; then
   export JAVA_HOME=/opt/homebrew/opt/openjdk@25
@@ -37,8 +35,8 @@ free_port 5173
 DEV_DB="${DEV_DB:-crm}"
 
 if ! psql -h localhost -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$DEV_DB'" | grep -q 1; then
-  echo "==> Database '$DEV_DB' not found — running ./reset-db.sh"
-  ./reset-db.sh
+  echo "==> Database '$DEV_DB' not found — running bin/reset-db.sh"
+  bin/reset-db.sh
 fi
 
 if [ ! -d frontend/node_modules ]; then

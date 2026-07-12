@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Builds the frontend, copies the bundles into the backend's static folder,
-# and packages the Spring Boot jar (which now serves the SPA at /).
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 if [ -z "${JAVA_HOME:-}" ] && [ -d /opt/homebrew/opt/openjdk@25 ]; then
   export JAVA_HOME=/opt/homebrew/opt/openjdk@25

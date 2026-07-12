@@ -1,18 +1,8 @@
 #!/usr/bin/env bash
-# Builds the jar and ships it to the Debian host, then restarts the systemd
-# *user* service. No root: everything runs as your own user.
-#
-# Settings come from a local, uncommitted .env (see .env.example) or the
-# environment:
-#   DEPLOY_SSH   ssh target, e.g. gd@crm12.com                 (required)
-#   DEPLOY_DIR   jar location on the server, relative to $HOME (default apps/crm)
-#   DEPLOY_SVC   systemd user service name                     (default crm)
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
-# Load deploy settings from a local, uncommitted .env if present. Values
-# already set in the environment win, so you can still override per-run.
 if [ -f .env ]; then
   set -a
   . ./.env
@@ -24,12 +14,12 @@ DEPLOY_DIR="${DEPLOY_DIR:-apps/crm}"
 DEPLOY_SVC="${DEPLOY_SVC:-crm}"
 
 if [ -z "$DEPLOY_SSH" ]; then
-  echo "error: set DEPLOY_SSH to the server ssh target, e.g. DEPLOY_SSH=gd@crm12.com ./deploy.sh" >&2
+  echo "error: set DEPLOY_SSH to the server ssh target, e.g. DEPLOY_SSH=gd@crm12.com bin/deploy.sh" >&2
   exit 1
 fi
 
 echo "==> Building"
-./build.sh
+bin/build.sh
 
 JAR=$(ls -1 backend/target/crm-*.jar | grep -v original | head -n1)
 if [ -z "$JAR" ]; then
