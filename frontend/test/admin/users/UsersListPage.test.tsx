@@ -58,11 +58,11 @@ describe('UsersListPage', () => {
   it('renders users returned from the API', async () => {
     fetchMock.mockResolvedValueOnce(pagedUsers([
       { id: 1, tenantId: 1, email: 'fred@aol.com' },
-      { id: 2, tenantId: 1, email: 'gd@darkclear.net' },
+      { id: 2, tenantId: 1, email: 'admin@example.com' },
     ]));
     renderList();
     expect(await screen.findByText('fred@aol.com')).toBeInTheDocument();
-    expect(screen.getByText('gd@darkclear.net')).toBeInTheDocument();
+    expect(screen.getByText('admin@example.com')).toBeInTheDocument();
   });
 
   it('shows an error alert when the list query fails', async () => {
@@ -129,7 +129,7 @@ describe('UsersListPage', () => {
       .mockResolvedValueOnce(pagedUsers([{ id: 1, tenantId: 1, email: 'fred@aol.com' }]))
       .mockResolvedValueOnce(pagedUsers([
         { id: 1, tenantId: 1, email: 'fred@aol.com' },
-        { id: 2, tenantId: 1, email: 'gd@darkclear.net' },
+        { id: 2, tenantId: 1, email: 'admin@example.com' },
       ]));
     renderList();
     await screen.findByText('fred@aol.com');

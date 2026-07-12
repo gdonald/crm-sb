@@ -1,15 +1,15 @@
 # crm-sb
 
-A multi-tenant CRM. Spring Boot on the back, two React apps (the user app and an admin app) on the front, all packaged into a single jar.
+A multi-tenant CRM demo app. Spring Boot on the backend, React on the frontend.
 
-## How it fits together
+## Design
 
 The frontend is two separate single-page apps that share an origin and a JWT session:
 
 - **User app** — `index.html`, served at `/`, `/login`, `/companies`, `/contacts`, `/forms`, and so on.
 - **Admin app** — `admin.html`, served under `/admin`. Only users with the `Admin` role get there.
 
-In production Spring Boot serves both from inside the jar. Unknown `/admin*` URLs fall back to `admin.html`, everything else to `index.html`, and `/api/*` still 404s cleanly. See [`WebMvcConfig`](backend/src/main/java/com/crm/config/WebMvcConfig.java).
+In production Spring Boot serves both from inside the jar. Unknown `/admin*` URLs fall back to `admin.html`, everything else to `index.html`, and `/api/*` still 404s cleanly: [`WebMvcConfig`](backend/src/main/java/com/crm/config/WebMvcConfig.java).
 
 ## Stack
 
@@ -22,7 +22,7 @@ In production Spring Boot serves both from inside the jar. Unknown `/admin*` URL
 - Node 22+
 - PostgreSQL 14+ on 5432
 
-Maven comes from the bundled `./mvnw`. The first `bin/run.sh` or `bin/test.sh` creates the `crm` and `crm_test` databases for you.
+Maven comes from the bundled `./mvnw`. The first `bin/run.sh` or `bin/test.sh` creates the `crm` and `crm_test` databases.
 
 ## Development
 
@@ -30,14 +30,16 @@ Maven comes from the bundled `./mvnw`. The first `bin/run.sh` or `bin/test.sh` c
 bin/run.sh
 ```
 
-Backend on `http://localhost:8080`, Vite on `http://localhost:5173` with hot reload. Open `/` for the user app or `/admin` for the admin app.
+Backend on `http://localhost:8080`, Vite on `http://localhost:5173` with hot reload.
+
+Open `/` for the user app or `/admin` for the admin app.
 
 The `dev` profile seeds a tenant with two logins (password `changeme` for both):
 
-| Email | Role |
-| --- | --- |
-| `fred@aol.com` | user |
-| `gd@darkclear.net` | admin |
+| Email               | Role  |
+| ------------------- | ----- |
+| `fred@aol.com`      | user  |
+| `admin@example.com` | admin |
 
 It also generates a pile of fake companies, contacts, deals, and leads so the app isn't empty. It's all deterministic (Datafaker seed 42) and idempotent, so a DB reset always looks the same. Set `SPRING_PROFILES_ACTIVE=prod` to turn the seeder off.
 
@@ -68,7 +70,7 @@ Grab a token to authorize requests:
 ```bash
 curl -s -X POST http://localhost:8080/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"gd@darkclear.net","password":"changeme"}' | jq -r .token
+  -d '{"email":"admin@example.com","password":"changeme"}' | jq -r .token
 ```
 
 Both paths are disabled under the `prod` profile.
@@ -102,17 +104,17 @@ On the server the app runs as a systemd user unit behind nginx, which terminates
 
 Everything reads from environment variables, so you never edit [`application.yml`](backend/src/main/resources/application.yml) to deploy:
 
-| Variable | Default |
-| --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `dev` (seeder runs) |
-| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/crm` |
-| `DATABASE_USERNAME` | current OS user |
-| `DATABASE_PASSWORD` | empty |
-| `JWT_SECRET` | dev fallback, **set this in prod** |
-| `JWT_TTL_SECONDS` | `259200` |
-| `SERVER_PORT` | `8080` |
-| `CRM_RATELIMIT_AUTH_CAPACITY` | `10` |
-| `CRM_RATELIMIT_AUTH_REFILLSECONDS` | `60` |
+| Variable                           | Default                                |
+| ---------------------------------- | -------------------------------------- |
+| `SPRING_PROFILES_ACTIVE`           | `dev` (seeder runs)                    |
+| `DATABASE_URL`                     | `jdbc:postgresql://localhost:5432/crm` |
+| `DATABASE_USERNAME`                | current OS user                        |
+| `DATABASE_PASSWORD`                | empty                                  |
+| `JWT_SECRET`                       | dev fallback, **set this in prod**     |
+| `JWT_TTL_SECONDS`                  | `259200`                               |
+| `SERVER_PORT`                      | `8080`                                 |
+| `CRM_RATELIMIT_AUTH_CAPACITY`      | `10`                                   |
+| `CRM_RATELIMIT_AUTH_REFILLSECONDS` | `60`                                   |
 
 Behind a reverse proxy, set `SERVER_FORWARD_HEADERS_STRATEGY=framework` so redirects and rate limiting see the real scheme and client IP.
 

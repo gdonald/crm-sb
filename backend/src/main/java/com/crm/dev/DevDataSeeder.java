@@ -77,7 +77,7 @@ class DevDataSeeder implements CommandLineRunner {
     static final String TENANT_NAME = "Acme";
     static final String DEMO_EMAIL = "fred@aol.com";
     static final String DEMO_PASSWORD = "changeme";
-    static final String OWNER_EMAIL = "gd@darkclear.net";
+    static final String OWNER_EMAIL = "admin@example.com";
     static final String OWNER_PASSWORD = "changeme";
     static final String ROLE_ADMIN = "Admin";
     static final String ROLE_OWNER = "Owner";
@@ -94,26 +94,24 @@ class DevDataSeeder implements CommandLineRunner {
     static final int COMPLETE_FORM_RECORD_COUNT = 2;
 
     static final List<String> FIELD_TYPE_NAMES = List.of(
-        "text",
-        "textarea",
-        "checkbox",
-        "checkboxes",
-        "select",
-        "radio",
-        "date",
-        "time",
-        "datetime",
-        "number",
-        "color",
-        "email",
-        "url"
-    );
+            "text",
+            "textarea",
+            "checkbox",
+            "checkboxes",
+            "select",
+            "radio",
+            "date",
+            "time",
+            "datetime",
+            "number",
+            "color",
+            "email",
+            "url");
 
     static final List<String> FOLLOWUP_TYPE_NAMES = List.of(
-        "call",
-        "text",
-        "email"
-    );
+            "call",
+            "text",
+            "email");
 
     static final int FOLLOWUP_COUNT = 100;
     static final int LEAD_COUNT = 30;
@@ -147,33 +145,32 @@ class DevDataSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
 
     DevDataSeeder(
-        TenantRepository tenants,
-        UserRepository users,
-        CompanyRepository companies,
-        ContactRepository contacts,
-        FieldTypeRepository fieldTypes,
-        FollowupTypeRepository followupTypes,
-        FollowupRepository followups,
-        LeadStatusRepository leadStatuses,
-        LeadStatusSeeder leadStatusSeeder,
-        com.crm.dealstage.DealStageSeeder dealStageSeeder,
-        DealStageRepository dealStages,
-        DealRepository deals,
-        DealContactRepository dealContacts,
-        LeadRepository leads,
-        RoleRepository roles,
-        UserRoleRepository userRoles,
-        FieldRepository fields,
-        FormRepository forms,
-        FormGroupRepository formGroups,
-        FormGroupRowRepository formGroupRows,
-        FormFieldRepository formFields,
-        FormFieldOptionRepository formFieldOptions,
-        FormRecordRepository formRecords,
-        FormFieldRecordRepository formFieldRecords,
-        FormFieldRecordLargeRepository formFieldRecordsLarge,
-        PasswordEncoder passwordEncoder
-    ) {
+            TenantRepository tenants,
+            UserRepository users,
+            CompanyRepository companies,
+            ContactRepository contacts,
+            FieldTypeRepository fieldTypes,
+            FollowupTypeRepository followupTypes,
+            FollowupRepository followups,
+            LeadStatusRepository leadStatuses,
+            LeadStatusSeeder leadStatusSeeder,
+            com.crm.dealstage.DealStageSeeder dealStageSeeder,
+            DealStageRepository dealStages,
+            DealRepository deals,
+            DealContactRepository dealContacts,
+            LeadRepository leads,
+            RoleRepository roles,
+            UserRoleRepository userRoles,
+            FieldRepository fields,
+            FormRepository forms,
+            FormGroupRepository formGroups,
+            FormGroupRowRepository formGroupRows,
+            FormFieldRepository formFields,
+            FormFieldOptionRepository formFieldOptions,
+            FormRecordRepository formRecords,
+            FormFieldRecordRepository formFieldRecords,
+            FormFieldRecordLargeRepository formFieldRecordsLarge,
+            PasswordEncoder passwordEncoder) {
         this.tenants = tenants;
         this.users = users;
         this.companies = companies;
@@ -230,7 +227,8 @@ class DevDataSeeder implements CommandLineRunner {
         dealStageSeeder.seedDefaults(t.getId());
         User demo = users.save(new User(t.getId(), DEMO_EMAIL, passwordEncoder.encode(DEMO_PASSWORD), "Demo", "User"));
 
-        User owner = users.save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD), "Owner", "Account"));
+        User owner = users
+                .save(new User(t.getId(), OWNER_EMAIL, passwordEncoder.encode(OWNER_PASSWORD), "Owner", "Account"));
         userRoles.save(new UserRole(t.getId(), owner.getId(), adminRole.getId()));
 
         Faker faker = new Faker(Locale.ENGLISH, new Random(FAKER_SEED));
@@ -274,8 +272,7 @@ class DevDataSeeder implements CommandLineRunner {
                 Contact ct = new Contact(t.getId(), c.getId(), first);
                 ct.setLastName(last);
                 ct.setEmail(faker.internet().emailAddress(
-                    (first + "." + last).toLowerCase(Locale.ROOT).replaceAll("[^a-z.]", "")
-                ));
+                        (first + "." + last).toLowerCase(Locale.ROOT).replaceAll("[^a-z.]", "")));
                 contactBatch.add(ct);
             }
         }
@@ -292,17 +289,17 @@ class DevDataSeeder implements CommandLineRunner {
         log.info("seeded dev tenant '{}' — sign in with {} / {}", TENANT_NAME, DEMO_EMAIL, DEMO_PASSWORD);
         log.info("seeded admin user {} / {} for tenant '{}'", OWNER_EMAIL, OWNER_PASSWORD, TENANT_NAME);
         log.info("seeded {} extra tenants, {} extra users, {} companies with {} contacts (faker seed={})",
-            EXTRA_TENANT_COUNT, EXTRA_USER_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
+                EXTRA_TENANT_COUNT, EXTRA_USER_COUNT, COMPANY_COUNT, contactBatch.size(), FAKER_SEED);
     }
 
     private void seedDeals(
-        Long tenantId,
-        List<Long> ownerIds,
-        List<Company> companyBatch,
-        List<Contact> contactBatch,
-        Faker faker
-    ) {
-        List<DealStage> stageRefs = dealStages.findAllByTenantId(tenantId, org.springframework.data.domain.Sort.by("position"));
+            Long tenantId,
+            List<Long> ownerIds,
+            List<Company> companyBatch,
+            List<Contact> contactBatch,
+            Faker faker) {
+        List<DealStage> stageRefs = dealStages.findAllByTenantId(tenantId,
+                org.springframework.data.domain.Sort.by("position"));
         Map<Long, List<Contact>> contactsByCompany = new HashMap<>();
         for (Contact c : contactBatch) {
             contactsByCompany.computeIfAbsent(c.getCompanyId(), k -> new ArrayList<>()).add(c);
@@ -317,7 +314,7 @@ class DevDataSeeder implements CommandLineRunner {
             stageCursor.put(stage.getId(), position + 1);
 
             Deal d = new Deal(tenantId, company.getId(), stage.getId(), ownerId,
-                faker.commerce().productName() + " — " + company.getName());
+                    faker.commerce().productName() + " — " + company.getName());
             d.setAmount(java.math.BigDecimal.valueOf(faker.number().numberBetween(500, 250_000)));
             d.setExpectedCloseDate(java.time.LocalDate.now().plusDays(faker.number().numberBetween(7, 180)));
             d.setPosition(position);
@@ -337,7 +334,8 @@ class DevDataSeeder implements CommandLineRunner {
     }
 
     private void seedLeads(Long tenantId, Faker faker) {
-        List<LeadStatus> statusRefs = leadStatuses.findAllByTenantId(tenantId, org.springframework.data.domain.Sort.by("id"));
+        List<LeadStatus> statusRefs = leadStatuses.findAllByTenantId(tenantId,
+                org.springframework.data.domain.Sort.by("id"));
         List<Lead> batch = new ArrayList<>();
         for (int i = 0; i < LEAD_COUNT; i++) {
             String first = faker.name().firstName();
@@ -347,8 +345,7 @@ class DevDataSeeder implements CommandLineRunner {
             l.setFirstName(first);
             l.setCompanyName(faker.company().name());
             l.setEmail(faker.internet().emailAddress(
-                (first + "." + last).toLowerCase(Locale.ROOT).replaceAll("[^a-z.]", "")
-            ));
+                    (first + "." + last).toLowerCase(Locale.ROOT).replaceAll("[^a-z.]", "")));
             l.setPhone(faker.phoneNumber().cellPhone());
             batch.add(l);
         }
@@ -413,7 +410,7 @@ class DevDataSeeder implements CommandLineRunner {
                         List<FormFieldOption> opts = new ArrayList<>();
                         for (int i = 0; i < fs.options().size(); i++) {
                             opts.add(formFieldOptions.save(
-                                new FormFieldOption(tenantId, ff.getId(), fs.options().get(i), i)));
+                                    new FormFieldOption(tenantId, ff.getId(), fs.options().get(i), i)));
                         }
                         optionsByFieldName.put(fs.name(), opts);
                     }
@@ -431,12 +428,12 @@ class DevDataSeeder implements CommandLineRunner {
                 String value = values.get(name);
                 if ("textarea".equals(typeName) || "checkboxes".equals(typeName)) {
                     FormFieldRecordLarge lr = new FormFieldRecordLarge(
-                        tenantId, record.getId(), ff.getId(), userId);
+                            tenantId, record.getId(), ff.getId(), userId);
                     lr.setValue(value);
                     formFieldRecordsLarge.save(lr);
                 } else {
                     FormFieldRecord fr = new FormFieldRecord(
-                        tenantId, record.getId(), ff.getId(), userId);
+                            tenantId, record.getId(), ff.getId(), userId);
                     fr.setValue(value);
                     formFieldRecords.save(fr);
                 }
@@ -447,7 +444,7 @@ class DevDataSeeder implements CommandLineRunner {
         forms.save(form);
 
         log.info("seeded patient encounter form '{}' with {} fields and {} records",
-            COMPLETE_FORM_NAME, formFieldByName.size(), COMPLETE_FORM_RECORD_COUNT);
+                COMPLETE_FORM_NAME, formFieldByName.size(), COMPLETE_FORM_RECORD_COUNT);
     }
 
     private static Field buildSpecField(Long tenantId, FieldType type, FieldSpec fs) {
@@ -459,136 +456,120 @@ class DevDataSeeder implements CommandLineRunner {
 
     private static List<GroupSpec> patientEncounterSpec() {
         return List.of(
-            new GroupSpec("Patient Demographics", List.of(
-                new RowSpec(List.of(
-                    FieldSpec.of("text", "first_name", "First Name", "First Name", null),
-                    FieldSpec.of("text", "last_name", "Last Name", "Last Name", null)
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("date", "date_of_birth", "Date of Birth", "YYYY-MM-DD", null),
-                    FieldSpec.options("radio", "sex", "Sex", null, "Sex assigned at birth",
-                        List.of("Male", "Female", "Other"))
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("email", "email", "Email", "patient@example.com", null),
-                    FieldSpec.of("url", "patient_portal_url", "Patient Portal URL",
-                        "https://portal.example.com/...", null)
-                ))
-            )),
-            new GroupSpec("Visit", List.of(
-                new RowSpec(List.of(
-                    FieldSpec.of("datetime", "visit_datetime", "Visit Date & Time", null, null),
-                    FieldSpec.of("time", "appointment_time", "Appointment Time", null,
-                        "Scheduled start time")
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.options("select", "visit_type", "Visit Type", null, null,
-                        List.of("New Patient", "Follow-up", "Annual Physical", "Urgent Care"))
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("checkbox", "consent_signed", "Consent Signed", null,
-                        "Patient has signed treatment consent")
-                ))
-            )),
-            new GroupSpec("Vitals", List.of(
-                new RowSpec(List.of(
-                    FieldSpec.of("number", "temperature_f", "Temperature (°F)", "98.6", null),
-                    FieldSpec.of("number", "heart_rate_bpm", "Heart Rate (bpm)", "72", null)
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("number", "systolic_bp", "Systolic BP", "120", "mmHg"),
-                    FieldSpec.of("number", "diastolic_bp", "Diastolic BP", "80", "mmHg")
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("number", "weight_lbs", "Weight (lbs)", "150", null)
-                ))
-            )),
-            new GroupSpec("Clinical", List.of(
-                new RowSpec(List.of(
-                    FieldSpec.options("checkboxes", "known_allergies", "Known Allergies", null,
-                        "Select all that apply",
-                        List.of("Penicillin", "Sulfa", "Latex", "Peanuts"))
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("textarea", "chief_complaint", "Chief Complaint",
-                        "Reason for visit in patient's words", null)
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("textarea", "assessment_plan", "Assessment & Plan", null, null)
-                )),
-                new RowSpec(List.of(
-                    FieldSpec.of("color", "chart_tag_color", "Chart Tag Color", null,
-                        "Visual marker for chart")
-                ))
-            ))
-        );
+                new GroupSpec("Patient Demographics", List.of(
+                        new RowSpec(List.of(
+                                FieldSpec.of("text", "first_name", "First Name", "First Name", null),
+                                FieldSpec.of("text", "last_name", "Last Name", "Last Name", null))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("date", "date_of_birth", "Date of Birth", "YYYY-MM-DD", null),
+                                FieldSpec.options("radio", "sex", "Sex", null, "Sex assigned at birth",
+                                        List.of("Male", "Female", "Other")))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("email", "email", "Email", "patient@example.com", null),
+                                FieldSpec.of("url", "patient_portal_url", "Patient Portal URL",
+                                        "https://portal.example.com/...", null))))),
+                new GroupSpec("Visit", List.of(
+                        new RowSpec(List.of(
+                                FieldSpec.of("datetime", "visit_datetime", "Visit Date & Time", null, null),
+                                FieldSpec.of("time", "appointment_time", "Appointment Time", null,
+                                        "Scheduled start time"))),
+                        new RowSpec(List.of(
+                                FieldSpec.options("select", "visit_type", "Visit Type", null, null,
+                                        List.of("New Patient", "Follow-up", "Annual Physical", "Urgent Care")))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("checkbox", "consent_signed", "Consent Signed", null,
+                                        "Patient has signed treatment consent"))))),
+                new GroupSpec("Vitals", List.of(
+                        new RowSpec(List.of(
+                                FieldSpec.of("number", "temperature_f", "Temperature (°F)", "98.6", null),
+                                FieldSpec.of("number", "heart_rate_bpm", "Heart Rate (bpm)", "72", null))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("number", "systolic_bp", "Systolic BP", "120", "mmHg"),
+                                FieldSpec.of("number", "diastolic_bp", "Diastolic BP", "80", "mmHg"))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("number", "weight_lbs", "Weight (lbs)", "150", null))))),
+                new GroupSpec("Clinical", List.of(
+                        new RowSpec(List.of(
+                                FieldSpec.options("checkboxes", "known_allergies", "Known Allergies", null,
+                                        "Select all that apply",
+                                        List.of("Penicillin", "Sulfa", "Latex", "Peanuts")))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("textarea", "chief_complaint", "Chief Complaint",
+                                        "Reason for visit in patient's words", null))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("textarea", "assessment_plan", "Assessment & Plan", null, null))),
+                        new RowSpec(List.of(
+                                FieldSpec.of("color", "chart_tag_color", "Chart Tag Color", null,
+                                        "Visual marker for chart"))))));
     }
 
     private static Map<String, String> buildSampleValues(
-        Map<String, List<FormFieldOption>> optionsByFieldName, int idx
-    ) {
+            Map<String, List<FormFieldOption>> optionsByFieldName, int idx) {
         Map<String, String> v = new HashMap<>();
 
-        v.put("first_name",        idx == 0 ? "Sarah"            : "Michael");
-        v.put("last_name",         idx == 0 ? "Johnson"          : "Chen");
-        v.put("date_of_birth",     idx == 0 ? "1985-03-12"       : "1972-11-04");
+        v.put("first_name", idx == 0 ? "Sarah" : "Michael");
+        v.put("last_name", idx == 0 ? "Johnson" : "Chen");
+        v.put("date_of_birth", idx == 0 ? "1985-03-12" : "1972-11-04");
         v.put("sex", String.valueOf(optionsByFieldName.get("sex").get(idx == 0 ? 1 : 0).getId()));
-        v.put("email",             idx == 0 ? "sarah.johnson@example.test" : "michael.chen@example.test");
+        v.put("email", idx == 0 ? "sarah.johnson@example.test" : "michael.chen@example.test");
         v.put("patient_portal_url", idx == 0
-            ? "https://portal.example.test/patients/1001"
-            : "https://portal.example.test/patients/1002");
+                ? "https://portal.example.test/patients/1001"
+                : "https://portal.example.test/patients/1002");
 
-        v.put("visit_datetime",    idx == 0 ? "2026-04-28T09:30:00" : "2026-04-28T14:15:00");
-        v.put("appointment_time",  idx == 0 ? "09:30"               : "14:15");
+        v.put("visit_datetime", idx == 0 ? "2026-04-28T09:30:00" : "2026-04-28T14:15:00");
+        v.put("appointment_time", idx == 0 ? "09:30" : "14:15");
         v.put("visit_type", String.valueOf(
-            optionsByFieldName.get("visit_type").get(idx == 0 ? 1 : 0).getId()));
+                optionsByFieldName.get("visit_type").get(idx == 0 ? 1 : 0).getId()));
         v.put("consent_signed", "1");
 
-        v.put("temperature_f",   idx == 0 ? "98.4" : "99.1");
-        v.put("heart_rate_bpm",  idx == 0 ? "72"   : "88");
-        v.put("systolic_bp",     idx == 0 ? "118"  : "134");
-        v.put("diastolic_bp",    idx == 0 ? "76"   : "85");
-        v.put("weight_lbs",      idx == 0 ? "142"  : "186");
+        v.put("temperature_f", idx == 0 ? "98.4" : "99.1");
+        v.put("heart_rate_bpm", idx == 0 ? "72" : "88");
+        v.put("systolic_bp", idx == 0 ? "118" : "134");
+        v.put("diastolic_bp", idx == 0 ? "76" : "85");
+        v.put("weight_lbs", idx == 0 ? "142" : "186");
 
         List<FormFieldOption> allergies = optionsByFieldName.get("known_allergies");
         StringBuilder allergyJson = new StringBuilder("{");
         for (int i = 0; i < allergies.size(); i++) {
-            if (i > 0) allergyJson.append(",");
+            if (i > 0)
+                allergyJson.append(",");
             boolean checked = idx == 0 ? i == 0 : (i == 1 || i == 3);
             allergyJson.append("\"").append(allergies.get(i).getId()).append("\":")
-                .append(checked ? "1" : "0");
+                    .append(checked ? "1" : "0");
         }
         allergyJson.append("}");
         v.put("known_allergies", allergyJson.toString());
 
         v.put("chief_complaint", idx == 0
-            ? "Persistent cough and sore throat for the past 5 days; mild fevers in the evenings."
-            : "Annual wellness visit; reports occasional knee pain after long runs.");
+                ? "Persistent cough and sore throat for the past 5 days; mild fevers in the evenings."
+                : "Annual wellness visit; reports occasional knee pain after long runs.");
         v.put("assessment_plan", idx == 0
-            ? "Likely viral URI. Symptomatic care, hydration, OTC analgesics. "
-              + "Return if fever > 102°F or symptoms persist > 10 days."
-            : "Overall well. Recommend continued exercise, ice and rest for knee discomfort. "
-              + "Routine labs ordered.");
+                ? "Likely viral URI. Symptomatic care, hydration, OTC analgesics. "
+                        + "Return if fever > 102°F or symptoms persist > 10 days."
+                : "Overall well. Recommend continued exercise, ice and rest for knee discomfort. "
+                        + "Routine labs ordered.");
         v.put("chart_tag_color", idx == 0 ? "#4caf50" : "#ff9800");
 
         return v;
     }
 
     private record FieldSpec(
-        String typeName, String name, String label,
-        String placeholder, String help, List<String> options
-    ) {
+            String typeName, String name, String label,
+            String placeholder, String help, List<String> options) {
         static FieldSpec of(String typeName, String name, String label,
-                            String placeholder, String help) {
+                String placeholder, String help) {
             return new FieldSpec(typeName, name, label, placeholder, help, List.of());
         }
+
         static FieldSpec options(String typeName, String name, String label,
-                                 String placeholder, String help, List<String> options) {
+                String placeholder, String help, List<String> options) {
             return new FieldSpec(typeName, name, label, placeholder, help, options);
         }
     }
 
-    private record RowSpec(List<FieldSpec> fields) {}
+    private record RowSpec(List<FieldSpec> fields) {
+    }
 
-    private record GroupSpec(String title, List<RowSpec> rows) {}
+    private record GroupSpec(String title, List<RowSpec> rows) {
+    }
 }
